@@ -8,8 +8,19 @@ import { GamePage, type RouletteSource } from './pages/GamePage';
 import { HomePage } from './pages/HomePage';
 import { ReelsPage } from './pages/ReelsPage';
 import type { Category, LocationState, Restaurant, TabId, WalkRadius } from './types';
-import { UIJEONGBU_STATION_COORDS, enrichRestaurantsWithDistance } from './utils/distance';
-import { fetchNearbyRestaurants } from './utils/api';
+import { enrichRestaurantsWithDistance } from './utils/distance';
+import { fetchNearbyRestaurants, fetchRegionName } from './utils/api';
+import {
+  GEOLOCATION_OPTIONS,
+  INITIAL_LOCATING_LOCATION,
+  applyRegionNameToState,
+  createLastKnownLocation,
+  isValidCoordinates,
+  normalizeRegionLabel,
+  resolveGpsFailure,
+  resolveGpsSuccess,
+  resolveManualDefaultLocation,
+} from './utils/location';
 import {
   PAGER_TRANSITION_EASING,
   PAGER_TRANSITION_MS,
@@ -21,12 +32,12 @@ import {
   loadCustomCategories,
   loadKeepIds,
   loadKeepSnapshots,
-  loadLocationDecision,
+  loadLastKnownLocation,
   mergeKeptSnapshots,
   saveCustomCategories,
   saveKeepIds,
   saveKeepSnapshots,
-  saveLocationDecision,
+  saveLastKnownLocation,
   type KeepSnapshots,
 } from './utils/storage';
 
@@ -34,14 +45,6 @@ interface DataSourceInfo {
   source: 'sample' | 'kakao';
   fallbackReason: string | null;
 }
-
-const INITIAL_LOCATION: LocationState = {
-  coords: UIJEONGBU_STATION_COORDS,
-  status: 'fallback',
-  label: '의정부역 기준',
-  isLoading: false,
-  errorMessage: null,
-};
 
 export function App() {
   const [activeTab, setActiveTab] = useState<TabId>('home');
@@ -55,13 +58,14 @@ export function App() {
   const [keptIds, setKeptIds] = useState<string[]>(() => loadKeepIds());
   const [keepSnapshots, setKeepSnapshots] = useState<KeepSnapshots>(() => loadKeepSnapshots());
   const fetchSeqRef = useRef(0);
+  const regionLookupSeqRef = useRef(0);
+  const autoLocateStartedRef = useRef(false);
+  const [hasLoadedRestaurants, setHasLoadedRestaurants] = useState(false);
   const [customCategories, setCustomCategories] = useState<Category[]>(() =>
     loadCustomCategories(),
   );
-  const [location, setLocation] = useState<LocationState>(INITIAL_LOCATION);
-  const [showLocationModal, setShowLocationModal] = useState<boolean>(
-    () => loadLocationDecision() === null,
-  );
+  const [location, setLocation] = useState<LocationState>(INITIAL_LOCATING_LOCATION);
+  const [showLocationModal, setShowLocationModal] = useState<boolean>(false);
   const [selectedRestaurantId, setSelectedRestaurantId] = useState<string | null>(null);
   const [gameDefaultSource, setGameDefaultSource] = useState<RouletteSource>('balance');
   const [isRouletteSpinning, setIsRouletteSpinning] = useState(false);
@@ -86,70 +90,90 @@ export function App() {
   const pagerPanelClass =
     'h-full w-1/3 shrink-0 overflow-x-hidden overflow-y-auto overscroll-x-contain';
 
-  const requestCurrentLocation = useCallback((persistDecision: boolean) => {
-    if (persistDecision) {
-      saveLocationDecision('agreed');
-    }
+  /** GPS 실패/권한 거부/타임아웃: 최근 위치 → 없으면 의정부역 순으로 대체합니다. */
+  const applyGpsFailure = useCallback(() => {
+    // 진행 중이던 행정구역 조회 결과가 뒤늦게 덮어쓰지 않도록 무효화합니다.
+    regionLookupSeqRef.current += 1;
+    setLocation((prev) => ({
+      ...prev,
+      ...resolveGpsFailure(loadLastKnownLocation()),
+      isLoading: false,
+    }));
+  }, []);
 
+  /**
+   * 현재 위치(GPS)를 측정합니다. 앱 마운트 시 자동 1회 실행되고,
+   * LocationModal의 '현재 위치로 재설정' 버튼으로 언제든 다시 실행할 수 있습니다.
+   */
+  const requestCurrentLocation = useCallback(() => {
     if (!('geolocation' in navigator)) {
-      setLocation({
-        coords: UIJEONGBU_STATION_COORDS,
-        status: 'fallback',
-        label: '의정부역 기준',
-        isLoading: false,
-        errorMessage: '이 기기에서는 위치 확인을 지원하지 않아 의정부역 기준으로 안내합니다.',
-      });
+      applyGpsFailure();
       setShowLocationModal(false);
       return;
     }
 
-    setLocation((prev) => ({ ...prev, isLoading: true, errorMessage: null }));
+    setLocation((prev) => ({ ...prev, isLoading: true, errorMessage: null, notice: null }));
 
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        setLocation({
-          coords: {
-            lat: position.coords.latitude,
-            lng: position.coords.longitude,
-          },
-          status: 'granted',
-          label: '현재 위치 기준',
-          isLoading: false,
-          errorMessage: null,
-        });
+        const coords = {
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+        };
+
+        if (!isValidCoordinates(coords.lat, coords.lng)) {
+          applyGpsFailure();
+          setShowLocationModal(false);
+          return;
+        }
+
+        // 성공 즉시 실제 좌표를 기준 위치로 설정하고 주변 검색(FD6)을 시작합니다.
+        const resolved = resolveGpsSuccess(coords);
+        setLocation((prev) => ({ ...prev, ...resolved, isLoading: false }));
         setShowLocationModal(false);
+        saveLastKnownLocation(createLastKnownLocation(coords, resolved.label));
+
+        // 행정구역(동) 이름은 응답이 오면 라벨만 조용히 바꿔 끼웁니다.
+        const lookupId = regionLookupSeqRef.current + 1;
+        regionLookupSeqRef.current = lookupId;
+        void fetchRegionName(coords).then((regionName) => {
+          if (regionLookupSeqRef.current !== lookupId) return;
+          setLocation((prev) => applyRegionNameToState(prev, coords, regionName));
+          const label = normalizeRegionLabel(regionName);
+          if (label) {
+            saveLastKnownLocation(createLastKnownLocation(coords, label));
+          }
+        });
       },
       () => {
-        setLocation({
-          coords: UIJEONGBU_STATION_COORDS,
-          status: 'fallback',
-          label: '의정부역 기준',
-          isLoading: false,
-          errorMessage: '위치를 가져오지 못해 의정부역 기준으로 안내합니다.',
-        });
+        applyGpsFailure();
         setShowLocationModal(false);
       },
-      {
-        enableHighAccuracy: true,
-        timeout: 8000,
-        maximumAge: 60000,
-      },
+      GEOLOCATION_OPTIONS,
     );
-  }, []);
+  }, [applyGpsFailure]);
 
+  /** LocationModal에서 수동으로 의정부역 기준을 고른 경우(세션 중 유지) */
   const useDefaultLocation = useCallback(() => {
-    saveLocationDecision('declined');
-    setLocation({
-      coords: UIJEONGBU_STATION_COORDS,
-      status: 'fallback',
-      label: '의정부역 기준',
+    regionLookupSeqRef.current += 1;
+    setLocation((prev) => ({
+      ...prev,
+      ...resolveManualDefaultLocation(),
       isLoading: false,
-      errorMessage: null,
-    });
+    }));
     setShowLocationModal(false);
   }, []);
 
+  // 앱 최초 마운트 시 의정부역으로 먼저 불러오지 않고, 무조건 현재 위치(GPS)부터 측정합니다.
   useEffect(() => {
+    if (autoLocateStartedRef.current) return;
+    autoLocateStartedRef.current = true;
+    requestCurrentLocation();
+  }, [requestCurrentLocation]);
+
+  useEffect(() => {
+    // 위치 확인 중(초기 상태)에는 기본 좌표(의정부역)로 음식점을 불러오지 않습니다.
+    if (location.status === 'idle') return;
     let isMounted = true;
     const requestId = fetchSeqRef.current + 1;
     fetchSeqRef.current = requestId;
@@ -160,12 +184,13 @@ export function App() {
           source: result.source,
           fallbackReason: result.fallbackReason ?? null,
         });
+        setHasLoadedRestaurants(true);
       }
     });
     return () => {
       isMounted = false;
     };
-  }, [location.coords, radius]);
+  }, [location.coords, location.status, radius]);
 
   useEffect(() => {
     saveKeepIds(keptIds);
@@ -295,7 +320,8 @@ export function App() {
                 onSelectRestaurant={(restaurant) => setSelectedRestaurantId(restaurant.id)}
                 onToggleKeep={toggleKeep}
                 onClearAllKeep={clearAllKeep}
-                onRequestLocation={() => requestCurrentLocation(true)}
+                onOpenLocationModal={() => setShowLocationModal(true)}
+                isLoadingRestaurants={location.status === 'idle' || !hasLoadedRestaurants}
                 onOverlayOpenChange={setHomeOverlayOpen}
               />
             </section>
@@ -353,8 +379,10 @@ export function App() {
         <LocationModal
           isOpen={showLocationModal}
           isLoading={location.isLoading}
-          onAgree={() => requestCurrentLocation(true)}
-          onUseDefault={useDefaultLocation}
+          currentLabel={location.status === 'idle' ? null : location.label}
+          onUseCurrentLocation={requestCurrentLocation}
+          onUseDefaultStation={useDefaultLocation}
+          onClose={() => setShowLocationModal(false)}
         />
       </div>
     </div>

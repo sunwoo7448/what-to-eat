@@ -1,5 +1,6 @@
 import { SAMPLE_RESTAURANTS } from '../data/restaurants';
 import type { BrothType, Coordinates, Restaurant, StapleType, WalkRadius } from '../types';
+import { parseRegionNameFromCoord2RegionCode } from './location';
 
 export interface FetchRestaurantsParams {
   origin: Coordinates;
@@ -14,6 +15,7 @@ export interface RestaurantDataSource {
 }
 
 const KAKAO_CATEGORY_SEARCH_URL = 'https://dapi.kakao.com/v2/local/search/category.json';
+const KAKAO_REGION_CODE_URL = 'https://dapi.kakao.com/v2/local/geo/coord2regioncode.json';
 const KAKAO_CATEGORY_GROUP_CODE = 'FD6';
 const KAKAO_MAX_PAGES = 3;
 const KAKAO_PAGE_SIZE = 15;
@@ -418,6 +420,41 @@ async function fetchKakaoCategoryPage(
       throw new KakaoApiError('응답 시간 초과');
     }
     throw new KakaoApiError('네트워크 오류');
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
+/**
+ * GPS 좌표를 카카오 좌표→행정구역 변환 API로 조회해 동 이름(예: "노원구 공릉동")을 돌려줍니다.
+ * - VITE_KAKAO_REST_API_KEY가 없거나 예시 값이면 요청 없이 null(호출한 쪽은 "현재 위치"로 표시).
+ * - HTTP·네트워크·시간 초과·형식 오류 시에도 null을 돌려줍니다(절대 throw하지 않음).
+ * - 보안: 요청 URL·헤더·API 키를 로그나 반환값에 남기지 않습니다.
+ */
+export async function fetchRegionName(coords: Coordinates): Promise<string | null> {
+  const apiKey = getKakaoRestApiKey();
+  if (!apiKey) return null;
+
+  const searchParams = new URLSearchParams({
+    x: String(coords.lng),
+    y: String(coords.lat),
+  });
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), KAKAO_TIMEOUT_MS);
+
+  try {
+    const response = await fetch(`${KAKAO_REGION_CODE_URL}?${searchParams.toString()}`, {
+      method: 'GET',
+      headers: {
+        Authorization: `KakaoAK ${apiKey}`,
+      },
+      signal: controller.signal,
+    });
+    if (!response.ok) return null;
+    const data: unknown = await response.json();
+    return parseRegionNameFromCoord2RegionCode(data);
+  } catch {
+    return null;
   } finally {
     clearTimeout(timeoutId);
   }

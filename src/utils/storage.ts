@@ -1,4 +1,9 @@
 import type { Category, Restaurant } from '../types';
+import {
+  LAST_KNOWN_LOCATION_KEY,
+  parseLastKnownLocation,
+  type LastKnownLocation,
+} from './location';
 
 const KEEP_STORAGE_KEY = 'what_to_eat_keep_ids_v1';
 export const KEEP_SNAPSHOTS_STORAGE_KEY = 'what_to_eat_keep_snapshots_v1';
@@ -178,6 +183,27 @@ export function loadLocationDecision(): LocationDecision {
 export function saveLocationDecision(decision: Exclude<LocationDecision, null>): void {
   try {
     localStorage.setItem(LOCATION_DECISION_KEY, decision);
+  } catch {
+    // 저장 공간 제한 등 예외 시 앱 흐름 유지
+  }
+}
+
+/**
+ * 최근 GPS로 성공한 좌표·지역명을 불러옵니다.
+ * 값이 없거나 형식이 깨졌으면 null을 돌려줍니다.
+ */
+export function loadLastKnownLocation(): LastKnownLocation | null {
+  try {
+    return parseLastKnownLocation(localStorage.getItem(LAST_KNOWN_LOCATION_KEY));
+  } catch {
+    return null;
+  }
+}
+
+/** 최근 GPS로 성공한 좌표·지역명을 저장합니다. (`what_to_eat_last_location_v1`) */
+export function saveLastKnownLocation(location: LastKnownLocation): void {
+  try {
+    localStorage.setItem(LAST_KNOWN_LOCATION_KEY, JSON.stringify(location));
   } catch {
     // 저장 공간 제한 등 예외 시 앱 흐름 유지
   }

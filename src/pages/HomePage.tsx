@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Bookmark, Heart, MapPin, Plus, RefreshCw, Trash2, X } from 'lucide-react';
+import { Bookmark, Heart, Loader2, MapPin, Plus, RefreshCw, Trash2, X } from 'lucide-react';
 import { CategoryModal } from '../components/CategoryModal';
 import { FoodPhoto } from '../components/FoodPhoto';
 import { Portal } from '../components/Portal';
@@ -25,7 +25,10 @@ interface HomePageProps {
   onSelectRestaurant: (restaurant: RestaurantWithDistance) => void;
   onToggleKeep: (id: string) => void;
   onClearAllKeep: () => void;
-  onRequestLocation: () => void;
+  /** 상단 위치 버튼을 누르면 위치 설정(LocationModal)을 엽니다. */
+  onOpenLocationModal: () => void;
+  /** 초기 위치 확인·첫 주변 검색 중에는 의정부역 대신 로딩 화면을 보여 줍니다. */
+  isLoadingRestaurants?: boolean;
   /** KEEP 보관함·카테고리 관리 시트 등 홈 오버레이가 열리면 true를 알려줍니다(탭 스와이프 잠금용). */
   onOverlayOpenChange?: (open: boolean) => void;
 }
@@ -47,7 +50,8 @@ export function HomePage({
   onSelectRestaurant,
   onToggleKeep,
   onClearAllKeep,
-  onRequestLocation,
+  onOpenLocationModal,
+  isLoadingRestaurants = false,
   onOverlayOpenChange,
 }: HomePageProps) {
   const [isKeepSheetOpen, setIsKeepSheetOpen] = useState(false);
@@ -85,6 +89,54 @@ export function HomePage({
   );
 
   const currentRadiusOption = RADIUS_OPTIONS.find((opt) => opt.value === radius);
+
+  // 위치 확인 중(또는 첫 주변 검색 중)에는 의정부역 기준 맛집이 먼저 번쩍이지 않도록
+  // 깔끔한 로딩 상태만 보여 줍니다.
+  if (isLoadingRestaurants || location.status === 'idle') {
+    const isLocating = location.status === 'idle';
+    return (
+      <div className="min-h-full pb-24">
+        <header className="sticky top-0 z-20 border-b border-slate-200/70 bg-slate-50/92 px-4 pt-4 pb-3 backdrop-blur-md safe-pt dark:border-zinc-800/80 dark:bg-zinc-950/92">
+          <h1 className="text-xl font-extrabold tracking-tight text-slate-900 dark:text-zinc-50">
+            뭐먹을래?
+          </h1>
+          <p className="mt-0.5 text-[10px] font-medium text-slate-500 dark:text-zinc-400">
+            도보 67m/분 기준
+          </p>
+        </header>
+
+        <div
+          className="flex flex-col items-center px-4 pt-10 text-center"
+          role="status"
+          aria-live="polite"
+        >
+          <Loader2 className="h-7 w-7 animate-spin text-orange-500" aria-hidden="true" />
+          <p className="mt-3 text-sm font-bold text-slate-800 dark:text-zinc-100">
+            {isLocating ? '현재 위치를 찾는 중...' : '주변 맛집을 불러오는 중...'}
+          </p>
+          <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">
+            지금 계신 곳 기준으로 가까운 식당을 찾고 있어요
+          </p>
+        </div>
+
+        <div className="mt-6 space-y-3 px-4" aria-hidden="true">
+          {[0, 1, 2].map((index) => (
+            <div
+              key={index}
+              className="flex animate-pulse gap-3 rounded-2xl border border-slate-200/80 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-900"
+            >
+              <div className="h-20 w-20 shrink-0 rounded-2xl bg-slate-200 dark:bg-zinc-800" />
+              <div className="flex-1 space-y-2 py-1">
+                <div className="h-3.5 w-2/3 rounded bg-slate-200 dark:bg-zinc-800" />
+                <div className="h-3 w-1/2 rounded bg-slate-200/80 dark:bg-zinc-800/80" />
+                <div className="h-3 w-1/3 rounded bg-slate-200/80 dark:bg-zinc-800/80" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-full pb-24">
@@ -135,8 +187,9 @@ export function HomePage({
         <div className="mt-3 flex items-center justify-between gap-2">
           <button
             type="button"
-            onClick={onRequestLocation}
+            onClick={onOpenLocationModal}
             disabled={location.isLoading}
+            aria-haspopup="dialog"
             className="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-orange-100/90 px-3 py-1.5 text-xs font-semibold text-orange-800 transition active:scale-95 hover:bg-orange-200/80 disabled:opacity-60 dark:bg-orange-500/15 dark:text-orange-300 dark:hover:bg-orange-500/25"
           >
             <MapPin className="h-3.5 w-3.5 shrink-0" />
@@ -150,6 +203,12 @@ export function HomePage({
             반경 내 {restaurantsInRadius.length}곳
           </span>
         </div>
+
+        {location.notice && (
+          <p className="mt-2 text-[11px] font-medium text-slate-500 dark:text-zinc-400">
+            {location.notice}
+          </p>
+        )}
 
         {location.errorMessage && (
           <p className="mt-2 rounded-xl bg-amber-50 px-3 py-1.5 text-[11px] text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
