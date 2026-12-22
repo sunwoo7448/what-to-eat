@@ -23,20 +23,22 @@ interface DetailSheetProps {
 export function DetailSheet({ restaurant, isKept, onClose, onToggleKeep }: DetailSheetProps) {
   if (!restaurant) return null;
 
-  const hasUnknownInfo =
-    restaurant.price === null || restaurant.openHours === null || !restaurant.menuItems?.length;
+  const signatureMenu = restaurant.signatureMenu?.trim() ? restaurant.signatureMenu : null;
 
   const priceDisplay =
     restaurant.price !== null
       ? `${restaurant.price.toLocaleString('ko-KR')}원${restaurant.priceNote ? ` (${restaurant.priceNote})` : ''}`
-      : '미확인';
+      : null;
 
-  const hoursDisplay = restaurant.openHours?.trim() ? restaurant.openHours : '미확인';
+  const hoursDisplay = restaurant.openHours?.trim() ? restaurant.openHours : null;
 
   const menuListDisplay =
     restaurant.menuItems && restaurant.menuItems.length > 0
       ? restaurant.menuItems.join(', ')
-      : '미확인';
+      : null;
+
+  const hasMissingDetailInfo =
+    signatureMenu === null || priceDisplay === null || hoursDisplay === null || menuListDisplay === null;
 
   return (
     <div
@@ -47,14 +49,14 @@ export function DetailSheet({ restaurant, isKept, onClose, onToggleKeep }: Detai
       aria-labelledby="detail-sheet-title"
     >
       <div
-        className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl bg-white shadow-2xl animate-sheet-up safe-pb dark:bg-zinc-900 dark:ring-1 dark:ring-zinc-800"
+        className="w-full max-w-md max-h-[92dvh] overflow-y-auto rounded-t-3xl bg-white shadow-2xl animate-sheet-up safe-pb dark:bg-zinc-900 dark:ring-1 dark:ring-zinc-800"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="sticky top-0 z-10 flex justify-center bg-white pt-3 pb-2 dark:bg-zinc-900">
+        <div className="sticky top-0 z-10 flex justify-center bg-white pt-2.5 pb-1.5 dark:bg-zinc-900">
           <div className="h-1.5 w-10 rounded-full bg-slate-200 dark:bg-zinc-700" />
         </div>
 
-        <div className="px-5 pb-6">
+        <div className="px-5 pb-5">
           <div
             className={`relative flex items-center justify-between overflow-hidden rounded-2xl bg-gradient-to-br ${restaurant.gradientClass} p-4 text-white`}
           >
@@ -85,11 +87,11 @@ export function DetailSheet({ restaurant, isKept, onClose, onToggleKeep }: Detai
             </button>
           </div>
 
-          <p className="mt-4 text-sm leading-relaxed text-slate-600 dark:text-zinc-300">
+          <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-zinc-300">
             {restaurant.description}
           </p>
 
-          <div className="mt-3 flex flex-wrap gap-1.5">
+          <div className="mt-2.5 flex flex-wrap gap-1.5">
             {restaurant.tags.map((tag) => (
               <span
                 key={tag}
@@ -100,7 +102,7 @@ export function DetailSheet({ restaurant, isKept, onClose, onToggleKeep }: Detai
             ))}
           </div>
 
-          <div className="mt-5 space-y-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 text-sm dark:border-zinc-800 dark:bg-zinc-800/50">
+          <div className="mt-4 space-y-2.5 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3.5 text-sm dark:border-zinc-800 dark:bg-zinc-800/50">
             <InfoRow
               icon={<Navigation className="h-4 w-4 text-orange-500 dark:text-orange-400" />}
               label="거리 / 도보"
@@ -111,39 +113,45 @@ export function DetailSheet({ restaurant, isKept, onClose, onToggleKeep }: Detai
               label="주소"
               value={restaurant.address}
             />
-            <InfoRow
-              icon={<UtensilsCrossed className="h-4 w-4 text-slate-500 dark:text-zinc-400" />}
-              label="대표 메뉴"
-              value={restaurant.signatureMenu}
-            />
-            <InfoRow
-              icon={<ReceiptText className="h-4 w-4 text-slate-500 dark:text-zinc-400" />}
-              label="대표 가격"
-              value={priceDisplay}
-              isUnknown={restaurant.price === null}
-            />
-            <InfoRow
-              icon={<Clock className="h-4 w-4 text-slate-500 dark:text-zinc-400" />}
-              label="영업시간"
-              value={hoursDisplay}
-              isUnknown={hoursDisplay === '미확인'}
-            />
-            <InfoRow
-              icon={<ReceiptText className="h-4 w-4 text-slate-500 dark:text-zinc-400" />}
-              label="전체 메뉴판"
-              value={menuListDisplay}
-              isUnknown={menuListDisplay === '미확인'}
-            />
+            {signatureMenu && (
+              <InfoRow
+                icon={<UtensilsCrossed className="h-4 w-4 text-slate-500 dark:text-zinc-400" />}
+                label="대표 메뉴"
+                value={signatureMenu}
+              />
+            )}
+            {priceDisplay && (
+              <InfoRow
+                icon={<ReceiptText className="h-4 w-4 text-slate-500 dark:text-zinc-400" />}
+                label="대표 가격"
+                value={priceDisplay}
+              />
+            )}
+            {hoursDisplay && (
+              <InfoRow
+                icon={<Clock className="h-4 w-4 text-slate-500 dark:text-zinc-400" />}
+                label="영업시간"
+                value={hoursDisplay}
+              />
+            )}
+            {menuListDisplay && (
+              <InfoRow
+                icon={<ReceiptText className="h-4 w-4 text-slate-500 dark:text-zinc-400" />}
+                label="전체 메뉴판"
+                value={menuListDisplay}
+              />
+            )}
           </div>
 
-          {hasUnknownInfo && (
-            <p className="mt-3 rounded-xl bg-amber-50 px-3.5 py-2.5 text-xs leading-relaxed text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
-              비어 있는 정보는 추측하지 않고 <strong>미확인</strong>으로 표시했습니다. 실제
-              메뉴·가격·영업시간은 아래 버튼으로 직접 확인해 주세요.
+          {hasMissingDetailInfo && (
+            <p className="mt-3.5 px-1 text-center text-[11px] leading-relaxed text-slate-400 dark:text-zinc-500">
+              {restaurant.kakaoPlaceUrl
+                ? '대표 메뉴·가격은 구글·네이버, 영업시간·전체 메뉴판은 카카오맵에서 확인할 수 있어요.'
+                : '대표 메뉴·가격·영업시간은 네이버 지도·구글에서 확인할 수 있어요.'}
             </p>
           )}
 
-          <div className="mt-5 grid grid-cols-1 gap-2.5">
+          <div className="mt-4 grid grid-cols-1 gap-2">
             <button
               type="button"
               onClick={() => onToggleKeep(restaurant.id)}
@@ -157,7 +165,7 @@ export function DetailSheet({ restaurant, isKept, onClose, onToggleKeep }: Detai
               {isKept ? 'KEEP 보관함에 저장됨 (누르면 해제)' : 'KEEP 보관함에 저장하기'}
             </button>
 
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-2 gap-2">
               <a
                 href={buildNaverMapUrl(restaurant)}
                 target="_blank"
@@ -181,10 +189,15 @@ export function DetailSheet({ restaurant, isKept, onClose, onToggleKeep }: Detai
                   href={restaurant.kakaoPlaceUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="col-span-2 flex items-center justify-center gap-1.5 rounded-2xl bg-[#FEE500] px-3 py-3 text-xs font-bold text-[#3C1E1E] transition active:scale-[0.99] hover:brightness-95"
+                  className="col-span-2 flex flex-col items-center justify-center gap-0.5 rounded-2xl bg-[#FEE500] px-3 py-2.5 text-xs font-bold text-[#3C1E1E] transition active:scale-[0.99] hover:brightness-95"
                 >
-                  카카오맵에서 보기
-                  <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                  <span className="inline-flex items-center gap-1.5">
+                    카카오맵에서 보기
+                    <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                  </span>
+                  <span className="text-[10px] font-semibold text-[#3C1E1E]/70">
+                    메뉴·가격·영업시간 확인
+                  </span>
                 </a>
               )}
             </div>
@@ -199,21 +212,16 @@ interface InfoRowProps {
   icon: React.ReactNode;
   label: string;
   value: string;
-  isUnknown?: boolean;
 }
 
-function InfoRow({ icon, label, value, isUnknown = false }: InfoRowProps) {
+function InfoRow({ icon, label, value }: InfoRowProps) {
   return (
     <div className="flex items-start gap-2.5">
       <span className="mt-0.5 shrink-0">{icon}</span>
       <span className="w-18 shrink-0 text-xs font-medium text-slate-500 dark:text-zinc-400">
         {label}
       </span>
-      <span
-        className={`flex-1 text-xs leading-relaxed font-medium ${
-          isUnknown ? 'text-amber-700 dark:text-amber-300' : 'text-slate-800 dark:text-zinc-100'
-        }`}
-      >
+      <span className="flex-1 text-xs leading-relaxed font-medium text-slate-800 dark:text-zinc-100">
         {value}
       </span>
     </div>

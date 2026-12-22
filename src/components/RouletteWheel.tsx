@@ -264,13 +264,9 @@ export function RouletteWheel({
                   <MapPin className="h-3.5 w-3.5" />
                   도보 {winner.walkMinutes}분 ({formatDistance(winner.distanceMeters)})
                 </span>
-                {winner.price !== null ? (
+                {winner.price !== null && (
                   <span className="font-bold text-slate-800 dark:text-zinc-200">
                     {winner.price.toLocaleString('ko-KR')}원
-                  </span>
-                ) : (
-                  <span className="rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
-                    가격 미확인
                   </span>
                 )}
               </div>

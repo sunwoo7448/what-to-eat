@@ -438,8 +438,8 @@ function KeepStorageSheet({
                         {restaurant.name}
                       </p>
                       <p className="truncate text-xs text-slate-500 dark:text-zinc-400">
-                        {restaurant.signatureMenu} · 도보 {restaurant.walkMinutes}분 (
-                        {formatDistance(restaurant.distanceMeters)})
+                        {restaurant.signatureMenu?.trim() && <>{restaurant.signatureMenu} · </>}
+                        도보 {restaurant.walkMinutes}분 ({formatDistance(restaurant.distanceMeters)})
                       </p>
                     </div>
                   </button>

@@ -15,7 +15,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
 
 /**
  * 1단계 테스트용 샘플 식당 데이터 (의정부역 37.7381, 127.0459 기준 주변 18곳)
- * 일부 식당의 price / openHours / menuItems는 null로 비워 '미확인' 표기와 필터 예외를 검증할 수 있습니다.
+ * 일부 식당의 price / openHours / menuItems는 null로 비워 빈 정보 숨김과 필터 예외를 검증할 수 있습니다.
  */
 export const SAMPLE_RESTAURANTS: Restaurant[] = [
   {
@@ -150,7 +150,7 @@ export const SAMPLE_RESTAURANTS: Restaurant[] = [
     address: '경기도 의정부시 평화로 512 (샘플)',
     lat: 37.7379,
     lng: 127.0492,
-    description: '퇴근 후 가볍게 회식하기 좋은 숯불 화로구이 전문점 (세부 가격 미확인)',
+    description: '퇴근 후 가볍게 회식하기 좋은 숯불 화로구이 전문점',
     tags: ['고기/구이', '야식/회식'],
     emoji: '🥩',
     gradientClass: 'from-zinc-700 via-red-700 to-orange-600',
@@ -170,7 +170,7 @@ export const SAMPLE_RESTAURANTS: Restaurant[] = [
     address: '경기도 의정부시 행복로 45 (샘플)',
     lat: 37.7416,
     lng: 127.0485,
-    description: '맵기 단계를 0~4단계로 고를 수 있는 마라탕 전문점 (1인 평균가 미확인)',
+    description: '맵기 단계를 0~4단계로 고를 수 있는 마라탕 전문점',
     tags: ['매콤한', '혼밥', '면/파스타'],
     emoji: '🌶️',
     gradientClass: 'from-red-600 via-rose-600 to-pink-500',
@@ -290,7 +290,7 @@ export const SAMPLE_RESTAURANTS: Restaurant[] = [
     address: '경기도 의정부시 중랑천로 35 (샘플)',
     lat: 37.7396,
     lng: 127.0578,
-    description: '시원하고 칼칼한 바지락 육수로 해장하기 좋은 칼국수·수제비 집 (가격 미확인)',
+    description: '시원하고 칼칼한 바지락 육수로 해장하기 좋은 칼국수·수제비 집',
     tags: ['해장', '면/파스타', '매콤한'],
     emoji: '🥟',
     gradientClass: 'from-emerald-500 via-teal-600 to-cyan-600',
@@ -330,7 +330,7 @@ export const SAMPLE_RESTAURANTS: Restaurant[] = [
     address: '경기도 의정부시 신흥로 281 (샘플)',
     lat: 37.7498,
     lng: 127.0379,
-    description: '진한 불맛 국물과 넉넉한 해물이 들어간 얼큰 짬뽕 전문점 (영업시간 미확인)',
+    description: '진한 불맛 국물과 넉넉한 해물이 들어간 얼큰 짬뽕 전문점',
     tags: ['해장', '매콤한', '면/파스타'],
     emoji: '🦐',
     gradientClass: 'from-red-500 via-orange-500 to-yellow-500',
@@ -370,7 +370,7 @@ export const SAMPLE_RESTAURANTS: Restaurant[] = [
     address: '경기도 의정부시 가능로 78 (샘플)',
     lat: 37.7472,
     lng: 127.0338,
-    description: '바삭한 튀김옷과 두툼한 고기가 매력적인 가성비 돈가스 맛집 (영업시간 미확인)',
+    description: '바삭한 튀김옷과 두툼한 고기가 매력적인 가성비 돈가스 맛집',
     tags: ['가성비', '혼밥', '고기/구이'],
     emoji: '🍱',
     gradientClass: 'from-amber-400 via-orange-500 to-amber-600',

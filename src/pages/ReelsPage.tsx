@@ -164,6 +164,8 @@ export function ReelsPage({
         {reelsRestaurants.map((restaurant, index) => {
           const isKept = keptIdSet.has(restaurant.id);
           const showBurst = burstRestaurantId === restaurant.id;
+          const signatureMenu = restaurant.signatureMenu?.trim() ? restaurant.signatureMenu : null;
+          const openHours = restaurant.openHours?.trim() ? restaurant.openHours : null;
 
           return (
             <section
@@ -192,9 +194,11 @@ export function ReelsPage({
               />
 
               <div className="pointer-events-none flex flex-1 flex-col items-center justify-center px-8 pt-14 text-center">
-                <p className="rounded-full bg-black/45 px-4 py-1.5 text-sm font-bold text-white/95 ring-1 ring-white/20 backdrop-blur-md">
-                  {restaurant.signatureMenu}
-                </p>
+                {signatureMenu && (
+                  <p className="rounded-full bg-black/45 px-4 py-1.5 text-sm font-bold text-white/95 ring-1 ring-white/20 backdrop-blur-md">
+                    {signatureMenu}
+                  </p>
+                )}
                 {index === 0 && (
                   <p className="mt-2.5 text-[11px] font-medium text-white/80 drop-shadow-xs">
                     화면을 두 번 탭하면 KEEP에 저장돼요
@@ -231,25 +235,25 @@ export function ReelsPage({
                     {restaurant.name}
                   </h2>
 
-                  <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
-                    <span className="font-semibold text-white/95">
-                      {restaurant.signatureMenu}
-                    </span>
-                    {restaurant.price !== null ? (
-                      <span className="rounded-md bg-white/20 px-1.5 py-0.5 text-[11px] font-bold">
-                        {restaurant.price.toLocaleString('ko-KR')}원
-                      </span>
-                    ) : (
-                      <span className="rounded-md bg-amber-400/90 px-1.5 py-0.5 text-[11px] font-bold text-zinc-950">
-                        가격 미확인
-                      </span>
-                    )}
-                  </div>
+                  {(signatureMenu || restaurant.price !== null) && (
+                    <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
+                      {signatureMenu && (
+                        <span className="font-semibold text-white/95">{signatureMenu}</span>
+                      )}
+                      {restaurant.price !== null && (
+                        <span className="rounded-md bg-white/20 px-1.5 py-0.5 text-[11px] font-bold">
+                          {restaurant.price.toLocaleString('ko-KR')}원
+                        </span>
+                      )}
+                    </div>
+                  )}
 
-                  <p className="mt-1.5 inline-flex items-center gap-1 text-[11px] text-white/85">
-                    <Clock className="h-3 w-3 shrink-0" />
-                    <span>{restaurant.openHours ? restaurant.openHours : '영업시간 미확인'}</span>
-                  </p>
+                  {openHours && (
+                    <p className="mt-1.5 inline-flex items-center gap-1 text-[11px] text-white/85">
+                      <Clock className="h-3 w-3 shrink-0" />
+                      <span>{openHours}</span>
+                    </p>
+                  )}
 
                   <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-white/90">
                     {restaurant.description}
