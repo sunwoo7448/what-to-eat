@@ -11,6 +11,12 @@ import type { Category, LocationState, Restaurant, TabId, WalkRadius } from './t
 import { UIJEONGBU_STATION_COORDS, enrichRestaurantsWithDistance } from './utils/distance';
 import { fetchNearbyRestaurants } from './utils/api';
 import {
+  PAGER_TRANSITION_EASING,
+  PAGER_TRANSITION_MS,
+  TAB_ORDER,
+  buildTrackTransform,
+} from './utils/swipe';
+import {
   createRestaurantSnapshot,
   loadCustomCategories,
   loadKeepIds,
@@ -59,6 +65,7 @@ export function App() {
   const [selectedRestaurantId, setSelectedRestaurantId] = useState<string | null>(null);
   const [gameDefaultSource, setGameDefaultSource] = useState<RouletteSource>('balance');
   const [isRouletteSpinning, setIsRouletteSpinning] = useState(false);
+  const [homeOverlayOpen, setHomeOverlayOpen] = useState(false);
 
   const handleChangeTab = useCallback((tab: TabId) => {
     if (tab === 'game') {
@@ -67,14 +74,17 @@ export function App() {
     setActiveTab(tab);
   }, []);
 
-  // 상세 시트·위치 모달이 열려 있거나 룰렛이 회전 중이면 탭 스와이프를 무시합니다.
-  const isModalOpen = selectedRestaurantId !== null || showLocationModal;
-  const tabSwipeRef = useTabSwipe({
+  // 상세 시트·위치 모달·홈 보관함/카테고리 시트가 열려 있거나 룰렛이 회전 중이면 탭 스와이프를 무시합니다.
+  const isModalOpen = selectedRestaurantId !== null || showLocationModal || homeOverlayOpen;
+  const tabSwipe = useTabSwipe({
     activeTab,
     onChangeTab: handleChangeTab,
     modalOpen: isModalOpen,
     rouletteSpinning: isRouletteSpinning,
   });
+  const activeIndex = Math.max(0, TAB_ORDER.indexOf(activeTab));
+  const pagerPanelClass =
+    'h-full w-1/3 shrink-0 overflow-x-hidden overflow-y-auto overscroll-x-contain';
 
   const requestCurrentLocation = useCallback((persistDecision: boolean) => {
     if (persistDecision) {
@@ -241,62 +251,98 @@ export function App() {
 
   return (
     <div className="min-h-dvh bg-slate-100 dark:bg-black">
-      <div className="relative mx-auto min-h-dvh w-full max-w-md bg-slate-50 shadow-xl dark:bg-zinc-950 dark:shadow-none">
-        <div ref={tabSwipeRef}>
-          {activeTab === 'home' && (
-            <HomePage
-              location={location}
-              restaurants={restaurantsWithDistance}
-              dataSource={dataSourceInfo.source}
-              dataSourceFallbackReason={dataSourceInfo.fallbackReason}
-              keptIds={keptIds}
-              defaultCategories={DEFAULT_CATEGORIES}
-              customCategories={customCategories}
-              radius={radius}
-              selectedCategoryId={selectedCategoryId}
-              onChangeRadius={setRadius}
-              onChangeCategory={setSelectedCategoryId}
-              onAddCustomCategory={handleAddCustomCategory}
-              onDeleteCustomCategory={handleDeleteCustomCategory}
-              onSelectRestaurant={(restaurant) => setSelectedRestaurantId(restaurant.id)}
-              onToggleKeep={toggleKeep}
-              onClearAllKeep={clearAllKeep}
-              onRequestLocation={() => requestCurrentLocation(true)}
-            />
-          )}
+      <div className="relative mx-auto h-dvh w-full max-w-md overflow-hidden bg-slate-50 shadow-xl dark:bg-zinc-950 dark:shadow-none">
+        {/* 페이저 뷰포트: 3개 탭 패널을 상시 마운트한 300% 슬라이드 트랙 */}
+        <div
+          ref={tabSwipe.viewportRef}
+          className="h-dvh w-full overflow-hidden"
+          data-testid="tab-pager-viewport"
+          aria-label="탭 콘텐츠 페이저"
+        >
+          <div
+            ref={tabSwipe.trackRef}
+            className="flex h-full w-[300%] will-change-transform"
+            data-testid="tab-pager-track"
+            data-active-tab={activeTab}
+            style={
+              tabSwipe.isDragging
+                ? { transition: 'none' }
+                : {
+                    transform: buildTrackTransform(activeIndex, TAB_ORDER.length),
+                    transition: `transform ${PAGER_TRANSITION_MS}ms ${PAGER_TRANSITION_EASING}`,
+                  }
+            }
+          >
+            <section
+              data-tab-panel="home"
+              aria-hidden={activeTab !== 'home'}
+              className={pagerPanelClass}
+            >
+              <HomePage
+                location={location}
+                restaurants={restaurantsWithDistance}
+                dataSource={dataSourceInfo.source}
+                dataSourceFallbackReason={dataSourceInfo.fallbackReason}
+                keptIds={keptIds}
+                defaultCategories={DEFAULT_CATEGORIES}
+                customCategories={customCategories}
+                radius={radius}
+                selectedCategoryId={selectedCategoryId}
+                onChangeRadius={setRadius}
+                onChangeCategory={setSelectedCategoryId}
+                onAddCustomCategory={handleAddCustomCategory}
+                onDeleteCustomCategory={handleDeleteCustomCategory}
+                onSelectRestaurant={(restaurant) => setSelectedRestaurantId(restaurant.id)}
+                onToggleKeep={toggleKeep}
+                onClearAllKeep={clearAllKeep}
+                onRequestLocation={() => requestCurrentLocation(true)}
+                onOverlayOpenChange={setHomeOverlayOpen}
+              />
+            </section>
 
-          {activeTab === 'reels' && (
-            <ReelsPage
-              restaurants={restaurantsWithDistance}
-              keptIds={keptIds}
-              radius={radius}
-              onChangeRadius={setRadius}
-              onKeepAdd={addKeep}
-              onToggleKeep={toggleKeep}
-              onSelectRestaurant={(restaurant) => setSelectedRestaurantId(restaurant.id)}
-              onOpenRoulette={() => {
-                setGameDefaultSource('all');
-                setActiveTab('game');
-              }}
-            />
-          )}
+            <section
+              data-tab-panel="reels"
+              aria-hidden={activeTab !== 'reels'}
+              className={pagerPanelClass}
+            >
+              <ReelsPage
+                restaurants={restaurantsWithDistance}
+                keptIds={keptIds}
+                radius={radius}
+                onChangeRadius={setRadius}
+                onKeepAdd={addKeep}
+                onToggleKeep={toggleKeep}
+                onSelectRestaurant={(restaurant) => setSelectedRestaurantId(restaurant.id)}
+                onOpenRoulette={() => {
+                  setGameDefaultSource('all');
+                  setActiveTab('game');
+                }}
+              />
+            </section>
 
-          {activeTab === 'game' && (
-            <GamePage
-              restaurants={restaurantsWithDistance}
-              keptIds={keptIds}
-              radius={radius}
-              defaultSource={gameDefaultSource}
-              onChangeRadius={setRadius}
-              onSelectRestaurant={(restaurant) => setSelectedRestaurantId(restaurant.id)}
-              onToggleKeep={toggleKeep}
-              onRouletteSpinningChange={setIsRouletteSpinning}
-            />
-          )}
+            <section
+              data-tab-panel="game"
+              aria-hidden={activeTab !== 'game'}
+              className={pagerPanelClass}
+            >
+              <GamePage
+                restaurants={restaurantsWithDistance}
+                keptIds={keptIds}
+                radius={radius}
+                defaultSource={gameDefaultSource}
+                onChangeRadius={setRadius}
+                onSelectRestaurant={(restaurant) => setSelectedRestaurantId(restaurant.id)}
+                onToggleKeep={toggleKeep}
+                onRouletteSpinningChange={setIsRouletteSpinning}
+              />
+            </section>
+          </div>
         </div>
 
+        {/* 하단 탭바는 페이저 바깥에 고정해 탭 이동 중에도 흔들리지 않게 유지합니다. */}
         <BottomNav activeTab={activeTab} onChangeTab={handleChangeTab} />
 
+        {/* 상세 시트·위치 모달도 페이저 바깥 루트에 두어 fixed 기준이 transform에 갇히지 않게 합니다. */}
         <DetailSheet
           restaurant={selectedRestaurant}
           isKept={selectedRestaurant ? keptIds.includes(selectedRestaurant.id) : false}

@@ -103,7 +103,7 @@ export function ReelsPage({
 
   if (reelsRestaurants.length === 0) {
     return (
-      <main className="flex h-dvh flex-col items-center justify-center bg-slate-50 px-8 pb-24 text-center dark:bg-zinc-950">
+      <main className="flex h-full flex-col items-center justify-center bg-slate-50 px-8 pb-24 text-center dark:bg-zinc-950">
         <span className="text-4xl" aria-hidden="true">
           🎬
         </span>
@@ -129,8 +129,8 @@ export function ReelsPage({
   }
 
   return (
-    <div className="relative h-dvh w-full overflow-hidden bg-zinc-950">
-      <header className="pointer-events-none fixed top-0 right-0 left-0 z-20 mx-auto flex max-w-md items-center justify-between gap-2 px-4 pt-4 safe-pt">
+    <div className="relative h-full w-full overflow-hidden bg-zinc-950">
+      <header className="pointer-events-none absolute top-0 right-0 left-0 z-20 mx-auto flex max-w-md items-center justify-between gap-2 px-4 pt-4 safe-pt">
         <div className="pointer-events-auto flex items-center gap-1 rounded-full bg-black/45 p-1 backdrop-blur-md">
           {RADIUS_OPTIONS.map((option) => {
             const isSelected = radius === option.value;
@@ -158,7 +158,7 @@ export function ReelsPage({
       <div
         ref={scrollContainerRef}
         onScroll={handleScroll}
-        className="no-scrollbar h-dvh snap-y snap-mandatory overflow-y-scroll overscroll-y-contain"
+        className="no-scrollbar h-full snap-y snap-mandatory overflow-y-scroll overscroll-y-contain"
         aria-label="식당 릴스 피드"
       >
         {reelsRestaurants.map((restaurant, index) => {
@@ -171,7 +171,7 @@ export function ReelsPage({
             <section
               key={restaurant.id}
               onClick={() => handleCardTap(restaurant.id)}
-              className={`relative flex h-dvh w-full snap-start snap-always select-none flex-col justify-between overflow-hidden bg-gradient-to-br ${restaurant.gradientClass}`}
+              className={`relative flex h-full w-full snap-start snap-always select-none flex-col justify-between overflow-hidden bg-gradient-to-br ${restaurant.gradientClass}`}
               aria-label={`${restaurant.name} 릴스 카드`}
             >
               {restaurant.imageUrl ? (
