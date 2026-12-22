@@ -60,9 +60,38 @@ export function clearKakaoRestaurantCache(): void {
   kakaoCache.clear();
 }
 
+/** .env.example 등에 들어가는 예시·자리표시자 문자열 판별용 패턴 */
+const KAKAO_KEY_PLACEHOLDER_PATTERNS: RegExp[] = [
+  /^your[_-]/i, // your_kakao_rest_api_key_here
+  /placeholder/i,
+  /example/i,
+  /^change[_-]?me$/i,
+  /^발급받은/,
+];
+
+/**
+ * 값이 비어 있거나 예시(.env.example) 값인지 확인합니다.
+ * 실제 카카오 REST API 키는 영숫자 32자리이므로 예시 문자열과 겹치지 않습니다.
+ */
+export function isKakaoKeyPlaceholder(value: string): boolean {
+  const trimmed = value.trim();
+  if (!trimmed) return true;
+  if (trimmed.includes('<') || trimmed.includes('>')) return true;
+  return KAKAO_KEY_PLACEHOLDER_PATTERNS.some((pattern) => pattern.test(trimmed));
+}
+
+/**
+ * 환경변수에서 카카오 REST API 키를 읽습니다.
+ * - 앞뒤 공백·줄바꿈은 `.trim()`으로 제거합니다.
+ * - 비어 있거나 `.env.example`의 예시 값(`your_kakao_rest_api_key_here` 등)이면
+ *   '키 없음'과 동일하게 빈 문자열을 돌려줘 샘플 데이터로 안전하게 대체합니다.
+ * - 보안: 읽은 키 값은 console.log/console.error, 오류 메시지, fallbackReason 어디에도 노출하지 않습니다.
+ */
 function getKakaoRestApiKey(): string {
   const env = import.meta.env as Record<string, string | undefined> | undefined;
-  return (env?.VITE_KAKAO_REST_API_KEY ?? '').trim();
+  const key = (env?.VITE_KAKAO_REST_API_KEY ?? '').trim();
+  if (isKakaoKeyPlaceholder(key)) return '';
+  return key;
 }
 
 /** 소수점 3자리로 반올림한 좌표 + 반경을 캐시 키로 사용합니다. */
@@ -365,6 +394,7 @@ async function fetchKakaoCategoryPage(
   try {
     const response = await fetch(url, {
       method: 'GET',
+      // 보안: Authorization 헤더에는 API 키가 들어가므로 요청 URL·헤더·키를 로그나 오류 메시지에 남기지 않습니다.
       headers: {
         Authorization: `KakaoAK ${apiKey}`,
       },
@@ -381,6 +411,8 @@ async function fetchKakaoCategoryPage(
     }
     return data;
   } catch (error) {
+    // 보안: 원본 오류에는 요청 URL/헤더가 섞일 수 있으므로 그대로 노출하지 않고
+    // 키·Authorization 헤더가 없는 고정 사유 문자열만 KakaoApiError로 변환합니다.
     if (error instanceof KakaoApiError) throw error;
     if ((error as { name?: string } | null)?.name === 'AbortError') {
       throw new KakaoApiError('응답 시간 초과');
@@ -393,10 +425,12 @@ async function fetchKakaoCategoryPage(
 
 /**
  * 주변 음식점을 불러옵니다.
- * - VITE_KAKAO_REST_API_KEY가 비어 있으면 즉시 샘플 데이터(source: 'sample')를 반환합니다.
+ * - VITE_KAKAO_REST_API_KEY가 비어 있거나 예시 값(`your_kakao_rest_api_key_here` 등)이면
+ *   즉시 샘플 데이터(source: 'sample')를 반환합니다.
  * - 키가 있으면 카카오 로컬 카테고리 검색(FD6)을 최대 3페이지(45건)까지 호출합니다.
  * - 같은 좌표(소수점 3자리 반올림) + 반경은 5분 동안 메모리 캐시합니다.
  * - 오류(네트워크·HTTP·401·429·시간 초과) 시 샘플 데이터로 대체하고 fallbackReason을 돌려줍니다.
+ * - 보안: fallbackReason에는 고정 사유 문자열만 담으며 API 키·Authorization 헤더는 절대 포함하지 않습니다.
  */
 export async function fetchNearbyRestaurants(
   params: FetchRestaurantsParams,
@@ -443,6 +477,7 @@ export async function fetchNearbyRestaurants(
       fallbackReason: null,
     };
   } catch (error) {
+    // 보안: fallbackReason에는 고정 사유 문자열만 담습니다. API 키·Authorization 헤더는 절대 포함하지 않습니다.
     const fallbackReason = error instanceof KakaoApiError ? error.reason : '네트워크 오류';
     return {
       source: 'sample',
