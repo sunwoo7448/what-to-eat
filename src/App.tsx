@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BottomNav } from './components/BottomNav';
 import { DetailSheet } from './components/DetailSheet';
 import { LocationModal } from './components/LocationModal';
@@ -10,13 +10,23 @@ import type { Category, LocationState, Restaurant, TabId, WalkRadius } from './t
 import { UIJEONGBU_STATION_COORDS, enrichRestaurantsWithDistance } from './utils/distance';
 import { fetchNearbyRestaurants } from './utils/api';
 import {
+  createRestaurantSnapshot,
   loadCustomCategories,
   loadKeepIds,
+  loadKeepSnapshots,
   loadLocationDecision,
+  mergeKeptSnapshots,
   saveCustomCategories,
   saveKeepIds,
+  saveKeepSnapshots,
   saveLocationDecision,
+  type KeepSnapshots,
 } from './utils/storage';
+
+interface DataSourceInfo {
+  source: 'sample' | 'kakao';
+  fallbackReason: string | null;
+}
 
 const INITIAL_LOCATION: LocationState = {
   coords: UIJEONGBU_STATION_COORDS,
@@ -31,7 +41,13 @@ export function App() {
   const [radius, setRadius] = useState<WalkRadius>(1400);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>('all');
   const [rawRestaurants, setRawRestaurants] = useState<Restaurant[]>([]);
+  const [dataSourceInfo, setDataSourceInfo] = useState<DataSourceInfo>({
+    source: 'sample',
+    fallbackReason: null,
+  });
   const [keptIds, setKeptIds] = useState<string[]>(() => loadKeepIds());
+  const [keepSnapshots, setKeepSnapshots] = useState<KeepSnapshots>(() => loadKeepSnapshots());
+  const fetchSeqRef = useRef(0);
   const [customCategories, setCustomCategories] = useState<Category[]>(() =>
     loadCustomCategories(),
   );
@@ -107,9 +123,15 @@ export function App() {
 
   useEffect(() => {
     let isMounted = true;
+    const requestId = fetchSeqRef.current + 1;
+    fetchSeqRef.current = requestId;
     fetchNearbyRestaurants({ origin: location.coords, radius }).then((result) => {
-      if (isMounted) {
+      if (isMounted && fetchSeqRef.current === requestId) {
         setRawRestaurants(result.restaurants);
+        setDataSourceInfo({
+          source: result.source,
+          fallbackReason: result.fallbackReason ?? null,
+        });
       }
     });
     return () => {
@@ -122,29 +144,65 @@ export function App() {
   }, [keptIds]);
 
   useEffect(() => {
+    saveKeepSnapshots(keepSnapshots);
+  }, [keepSnapshots]);
+
+  useEffect(() => {
     saveCustomCategories(customCategories);
   }, [customCategories]);
 
-  const restaurantsWithDistance = useMemo(
-    () => enrichRestaurantsWithDistance(rawRestaurants, location.coords),
-    [rawRestaurants, location.coords],
-  );
+  const restaurantsWithDistance = useMemo(() => {
+    // 현재 API/샘플 목록에 없는 KEEP 식당은 저장된 스냅샷으로 복원해
+    // KEEP 보관함·상세 시트·내 KEEP 룰렛에서 정보가 사라지지 않게 합니다.
+    const merged = mergeKeptSnapshots(rawRestaurants, keptIds, keepSnapshots);
+    return enrichRestaurantsWithDistance(merged, location.coords);
+  }, [rawRestaurants, keptIds, keepSnapshots, location.coords]);
 
   const selectedRestaurant = useMemo(
     () => restaurantsWithDistance.find((item) => item.id === selectedRestaurantId) ?? null,
     [restaurantsWithDistance, selectedRestaurantId],
   );
 
-  const toggleKeep = useCallback((id: string) => {
-    setKeptIds((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
-  }, []);
+  const toggleKeep = useCallback(
+    (id: string) => {
+      const isKept = keptIds.includes(id);
+      if (isKept) {
+        setKeptIds((prev) => prev.filter((item) => item !== id));
+        setKeepSnapshots((prev) => {
+          if (!(id in prev)) return prev;
+          const next = { ...prev };
+          delete next[id];
+          return next;
+        });
+        return;
+      }
 
-  const addKeep = useCallback((id: string) => {
-    setKeptIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
-  }, []);
+      const target = restaurantsWithDistance.find((item) => item.id === id);
+      setKeptIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+      if (target) {
+        const snapshot = createRestaurantSnapshot(target);
+        setKeepSnapshots((prev) => ({ ...prev, [id]: snapshot }));
+      }
+    },
+    [keptIds, restaurantsWithDistance],
+  );
+
+  const addKeep = useCallback(
+    (id: string) => {
+      if (keptIds.includes(id)) return;
+      const target = restaurantsWithDistance.find((item) => item.id === id);
+      setKeptIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+      if (target) {
+        const snapshot = createRestaurantSnapshot(target);
+        setKeepSnapshots((prev) => ({ ...prev, [id]: snapshot }));
+      }
+    },
+    [keptIds, restaurantsWithDistance],
+  );
 
   const clearAllKeep = useCallback(() => {
     setKeptIds([]);
+    setKeepSnapshots({});
   }, []);
 
   const handleAddCustomCategory = useCallback((label: string, keywords: string[]) => {
@@ -170,6 +228,8 @@ export function App() {
           <HomePage
             location={location}
             restaurants={restaurantsWithDistance}
+            dataSource={dataSourceInfo.source}
+            dataSourceFallbackReason={dataSourceInfo.fallbackReason}
             keptIds={keptIds}
             defaultCategories={DEFAULT_CATEGORIES}
             customCategories={customCategories}

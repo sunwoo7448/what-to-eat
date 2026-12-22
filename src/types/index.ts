@@ -40,6 +40,8 @@ export interface Restaurant {
   brothType: BrothType;
   stapleType: StapleType;
   imageUrl: string | null;
+  /** 카카오 로컬 API 연동 시 확보되는 카카오맵 장소 URL (샘플 데이터에는 없음) */
+  kakaoPlaceUrl?: string | null;
 }
 
 export interface RestaurantWithDistance extends Restaurant {

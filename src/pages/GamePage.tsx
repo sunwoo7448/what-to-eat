@@ -18,6 +18,7 @@ import type {
   WalkRadius,
 } from '../types';
 import { RADIUS_OPTIONS, formatDistance } from '../utils/distance';
+import { evaluateBalance } from '../utils/balance';
 import { buildNaverMapUrl } from '../utils/externalLinks';
 
 export type RouletteSource = 'all' | 'keep' | 'balance';
@@ -66,29 +67,10 @@ export function GamePage({
     [restaurants, keptIdSet],
   );
 
-  const balanceEvaluation = useMemo(() => {
-    let list = nearbyRestaurants;
-    if (balance.broth) {
-      list = list.filter((item) => item.brothType === balance.broth);
-    }
-    if (balance.staple) {
-      list = list.filter((item) => item.stapleType === balance.staple);
-    }
-
-    let excludedUnknownPriceCount = 0;
-    if (balance.priceTier) {
-      excludedUnknownPriceCount = list.filter((item) => item.price === null).length;
-      list = list.filter((item) => {
-        if (item.price === null) return false;
-        return balance.priceTier === 'under_10k' ? item.price <= 10000 : item.price > 10000;
-      });
-    }
-
-    return {
-      list,
-      excludedUnknownPriceCount,
-    };
-  }, [nearbyRestaurants, balance]);
+  const balanceEvaluation = useMemo(
+    () => evaluateBalance(nearbyRestaurants, balance),
+    [nearbyRestaurants, balance],
+  );
 
   const isBalanceComplete =
     balance.broth !== null && balance.staple !== null && balance.priceTier !== null;
@@ -350,7 +332,17 @@ export function GamePage({
             />
           </div>
 
-          {source === 'balance' && balance.priceTier !== null && balanceEvaluation.excludedUnknownPriceCount > 0 && (
+          {source === 'balance' && balance.priceTier !== null && balanceEvaluation.skippedPriceFilter && (
+            <div className="mt-2.5 flex items-start gap-2 rounded-2xl bg-sky-50 px-3.5 py-2.5 text-xs leading-relaxed text-sky-800 dark:bg-sky-500/15 dark:text-sky-300">
+              <Info className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>가격 정보가 없는 가게만 있어 가격 필터를 건너뛰고 추천합니다</span>
+            </div>
+          )}
+
+          {source === 'balance' &&
+            balance.priceTier !== null &&
+            !balanceEvaluation.skippedPriceFilter &&
+            balanceEvaluation.excludedUnknownPriceCount > 0 && (
             <div className="mt-2.5 flex items-start gap-2 rounded-2xl bg-amber-50 px-3.5 py-2.5 text-xs leading-relaxed text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>

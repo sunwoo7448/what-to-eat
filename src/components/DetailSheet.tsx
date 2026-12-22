@@ -169,6 +169,17 @@ export function DetailSheet({ restaurant, isKept, onClose, onToggleKeep }: Detai
                 구글에서 검색하기
                 <ExternalLink className="h-3.5 w-3.5 shrink-0" />
               </a>
+              {restaurant.kakaoPlaceUrl && (
+                <a
+                  href={restaurant.kakaoPlaceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="col-span-2 flex items-center justify-center gap-1.5 rounded-2xl bg-[#FEE500] px-3 py-3 text-xs font-bold text-[#3C1E1E] transition active:scale-[0.99] hover:brightness-95"
+                >
+                  카카오맵에서 보기
+                  <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                </a>
+              )}
             </div>
           </div>
         </div>

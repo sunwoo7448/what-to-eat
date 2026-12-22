@@ -9,6 +9,8 @@ import { matchesCategory } from '../utils/filter';
 interface HomePageProps {
   location: LocationState;
   restaurants: RestaurantWithDistance[];
+  dataSource?: 'sample' | 'kakao';
+  dataSourceFallbackReason?: string | null;
   keptIds: string[];
   defaultCategories: Category[];
   customCategories: Category[];
@@ -27,6 +29,8 @@ interface HomePageProps {
 export function HomePage({
   location,
   restaurants,
+  dataSource = 'sample',
+  dataSourceFallbackReason = null,
   keptIds,
   defaultCategories,
   customCategories,
@@ -81,8 +85,28 @@ export function HomePage({
             <h1 className="text-xl font-extrabold tracking-tight text-slate-900 dark:text-zinc-50">
               뭐먹을래?
             </h1>
-            <p className="text-[11px] font-medium text-slate-500 dark:text-zinc-400">
-              1단계 샘플 데이터 · 도보 67m/분 기준
+            <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] font-medium text-slate-500 dark:text-zinc-400">
+              <span
+                className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 font-bold ${
+                  dataSource === 'kakao'
+                    ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'
+                    : 'bg-slate-200/80 text-slate-600 dark:bg-zinc-800 dark:text-zinc-300'
+                }`}
+              >
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    dataSource === 'kakao' ? 'bg-emerald-500' : 'bg-slate-400'
+                  }`}
+                  aria-hidden="true"
+                />
+                {dataSource === 'kakao' ? '카카오 API 실시간' : '샘플 데이터'}
+              </span>
+              <span>도보 67m/분 기준</span>
+              {dataSource === 'sample' && dataSourceFallbackReason && (
+                <span className="text-amber-700 dark:text-amber-400">
+                  · 카카오 API 대체: {dataSourceFallbackReason}
+                </span>
+              )}
             </p>
           </div>
 
