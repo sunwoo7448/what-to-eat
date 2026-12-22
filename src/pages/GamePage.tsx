@@ -8,6 +8,7 @@ import {
   MapPin,
   RotateCcw,
 } from 'lucide-react';
+import { FoodPhoto } from '../components/FoodPhoto';
 import { RouletteWheel } from '../components/RouletteWheel';
 import type {
   BalanceChoice,
@@ -496,12 +497,11 @@ function SingleWinnerCard({
       </div>
 
       <div className="mt-4 flex items-center gap-3.5">
-        <div
-          className={`flex h-18 w-18 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${restaurant.gradientClass} text-4xl shadow-inner`}
-          aria-hidden="true"
-        >
-          {restaurant.emoji}
-        </div>
+        <FoodPhoto
+          restaurant={restaurant}
+          loading="eager"
+          className="h-18 w-18 shrink-0 rounded-2xl object-cover shadow-inner"
+        />
         <div className="min-w-0 flex-1">
           <p className="text-[11px] font-medium text-slate-500 dark:text-zinc-400">
             {restaurant.foodCategory}

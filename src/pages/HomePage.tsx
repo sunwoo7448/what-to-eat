@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Bookmark, Heart, MapPin, Plus, RefreshCw, Trash2, X } from 'lucide-react';
 import { CategoryModal } from '../components/CategoryModal';
+import { FoodPhoto } from '../components/FoodPhoto';
 import { RestaurantCard } from '../components/RestaurantCard';
 import type { Category, LocationState, RestaurantWithDistance, WalkRadius } from '../types';
 import { RADIUS_OPTIONS, formatDistance } from '../utils/distance';
@@ -428,12 +429,10 @@ function KeepStorageSheet({
                     onClick={() => onSelect(restaurant)}
                     className="flex min-w-0 flex-1 items-center gap-3 text-left"
                   >
-                    <span
-                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${restaurant.gradientClass} text-xl`}
-                      aria-hidden="true"
-                    >
-                      {restaurant.emoji}
-                    </span>
+                    <FoodPhoto
+                      restaurant={restaurant}
+                      className="h-11 w-11 shrink-0 rounded-xl object-cover"
+                    />
                     <div className="min-w-0">
                       <p className="truncate text-sm font-bold text-slate-900 dark:text-zinc-50">
                         {restaurant.name}
