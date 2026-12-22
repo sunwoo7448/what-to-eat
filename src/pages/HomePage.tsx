@@ -175,7 +175,7 @@ export function HomePage({
       </section>
 
       <section className="mt-3.5 flex items-center gap-1.5 pl-4" aria-label="테마 카테고리 선택">
-        <div className="no-scrollbar flex flex-1 gap-2 overflow-x-auto py-1 pr-1">
+        <div className="no-scrollbar flex flex-1 gap-2 overflow-x-auto py-1 pr-1" data-no-tab-swipe>
           {categories.map((category) => {
             const isActive = selectedCategoryId === category.id;
             return (

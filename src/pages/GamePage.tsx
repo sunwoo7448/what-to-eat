@@ -38,6 +38,8 @@ interface GamePageProps {
   onChangeRadius: (radius: WalkRadius) => void;
   onSelectRestaurant: (restaurant: RestaurantWithDistance) => void;
   onToggleKeep: (id: string) => void;
+  /** 룰렛 회전 상태가 바뀔 때 App으로 알려줍니다 (회전 중 탭 스와이프 잠금용). */
+  onRouletteSpinningChange?: (spinning: boolean) => void;
 }
 
 export function GamePage({
@@ -48,6 +50,7 @@ export function GamePage({
   onChangeRadius,
   onSelectRestaurant,
   onToggleKeep,
+  onRouletteSpinningChange,
 }: GamePageProps) {
   const [selection, setSelection] = useState<BalanceSelection>(INITIAL_BALANCE_SELECTION);
   const [source, setSource] = useState<RouletteSource>(defaultSource);
@@ -533,6 +536,7 @@ export function GamePage({
               keptIds={keptIds}
               onSelectRestaurant={onSelectRestaurant}
               onToggleKeep={onToggleKeep}
+              onSpinningChange={onRouletteSpinningChange}
             />
           )}
         </section>
