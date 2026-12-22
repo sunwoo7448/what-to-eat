@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTabSwipe } from './hooks/useTabSwipe';
 import { BottomNav } from './components/BottomNav';
 import { DetailSheet } from './components/DetailSheet';
 import { LocationModal } from './components/LocationModal';
@@ -57,6 +58,23 @@ export function App() {
   );
   const [selectedRestaurantId, setSelectedRestaurantId] = useState<string | null>(null);
   const [gameDefaultSource, setGameDefaultSource] = useState<RouletteSource>('balance');
+  const [isRouletteSpinning, setIsRouletteSpinning] = useState(false);
+
+  const handleChangeTab = useCallback((tab: TabId) => {
+    if (tab === 'game') {
+      setGameDefaultSource('balance');
+    }
+    setActiveTab(tab);
+  }, []);
+
+  // 상세 시트·위치 모달이 열려 있거나 룰렛이 회전 중이면 탭 스와이프를 무시합니다.
+  const isModalOpen = selectedRestaurantId !== null || showLocationModal;
+  const tabSwipeRef = useTabSwipe({
+    activeTab,
+    onChangeTab: handleChangeTab,
+    modalOpen: isModalOpen,
+    rouletteSpinning: isRouletteSpinning,
+  });
 
   const requestCurrentLocation = useCallback((persistDecision: boolean) => {
     if (persistDecision) {
@@ -224,65 +242,60 @@ export function App() {
   return (
     <div className="min-h-dvh bg-slate-100 dark:bg-black">
       <div className="relative mx-auto min-h-dvh w-full max-w-md bg-slate-50 shadow-xl dark:bg-zinc-950 dark:shadow-none">
-        {activeTab === 'home' && (
-          <HomePage
-            location={location}
-            restaurants={restaurantsWithDistance}
-            dataSource={dataSourceInfo.source}
-            dataSourceFallbackReason={dataSourceInfo.fallbackReason}
-            keptIds={keptIds}
-            defaultCategories={DEFAULT_CATEGORIES}
-            customCategories={customCategories}
-            radius={radius}
-            selectedCategoryId={selectedCategoryId}
-            onChangeRadius={setRadius}
-            onChangeCategory={setSelectedCategoryId}
-            onAddCustomCategory={handleAddCustomCategory}
-            onDeleteCustomCategory={handleDeleteCustomCategory}
-            onSelectRestaurant={(restaurant) => setSelectedRestaurantId(restaurant.id)}
-            onToggleKeep={toggleKeep}
-            onClearAllKeep={clearAllKeep}
-            onRequestLocation={() => requestCurrentLocation(true)}
-          />
-        )}
+        <div ref={tabSwipeRef}>
+          {activeTab === 'home' && (
+            <HomePage
+              location={location}
+              restaurants={restaurantsWithDistance}
+              dataSource={dataSourceInfo.source}
+              dataSourceFallbackReason={dataSourceInfo.fallbackReason}
+              keptIds={keptIds}
+              defaultCategories={DEFAULT_CATEGORIES}
+              customCategories={customCategories}
+              radius={radius}
+              selectedCategoryId={selectedCategoryId}
+              onChangeRadius={setRadius}
+              onChangeCategory={setSelectedCategoryId}
+              onAddCustomCategory={handleAddCustomCategory}
+              onDeleteCustomCategory={handleDeleteCustomCategory}
+              onSelectRestaurant={(restaurant) => setSelectedRestaurantId(restaurant.id)}
+              onToggleKeep={toggleKeep}
+              onClearAllKeep={clearAllKeep}
+              onRequestLocation={() => requestCurrentLocation(true)}
+            />
+          )}
 
-        {activeTab === 'reels' && (
-          <ReelsPage
-            restaurants={restaurantsWithDistance}
-            keptIds={keptIds}
-            radius={radius}
-            onChangeRadius={setRadius}
-            onKeepAdd={addKeep}
-            onToggleKeep={toggleKeep}
-            onSelectRestaurant={(restaurant) => setSelectedRestaurantId(restaurant.id)}
-            onOpenRoulette={() => {
-              setGameDefaultSource('all');
-              setActiveTab('game');
-            }}
-          />
-        )}
+          {activeTab === 'reels' && (
+            <ReelsPage
+              restaurants={restaurantsWithDistance}
+              keptIds={keptIds}
+              radius={radius}
+              onChangeRadius={setRadius}
+              onKeepAdd={addKeep}
+              onToggleKeep={toggleKeep}
+              onSelectRestaurant={(restaurant) => setSelectedRestaurantId(restaurant.id)}
+              onOpenRoulette={() => {
+                setGameDefaultSource('all');
+                setActiveTab('game');
+              }}
+            />
+          )}
 
-        {activeTab === 'game' && (
-          <GamePage
-            restaurants={restaurantsWithDistance}
-            keptIds={keptIds}
-            radius={radius}
-            defaultSource={gameDefaultSource}
-            onChangeRadius={setRadius}
-            onSelectRestaurant={(restaurant) => setSelectedRestaurantId(restaurant.id)}
-            onToggleKeep={toggleKeep}
-          />
-        )}
+          {activeTab === 'game' && (
+            <GamePage
+              restaurants={restaurantsWithDistance}
+              keptIds={keptIds}
+              radius={radius}
+              defaultSource={gameDefaultSource}
+              onChangeRadius={setRadius}
+              onSelectRestaurant={(restaurant) => setSelectedRestaurantId(restaurant.id)}
+              onToggleKeep={toggleKeep}
+              onRouletteSpinningChange={setIsRouletteSpinning}
+            />
+          )}
+        </div>
 
-        <BottomNav
-          activeTab={activeTab}
-          onChangeTab={(tab) => {
-            if (tab === 'game') {
-              setGameDefaultSource('balance');
-            }
-            setActiveTab(tab);
-          }}
-        />
+        <BottomNav activeTab={activeTab} onChangeTab={handleChangeTab} />
 
         <DetailSheet
           restaurant={selectedRestaurant}

@@ -11,6 +11,8 @@ interface RouletteWheelProps {
   keptIds: string[];
   onSelectRestaurant: (restaurant: RestaurantWithDistance) => void;
   onToggleKeep: (id: string) => void;
+  /** 룰렛 회전 상태가 바뀔 때 알려줍니다 (회전 중 탭 스와이프 잠금용). */
+  onSpinningChange?: (spinning: boolean) => void;
 }
 
 const SLICE_COLORS = [
@@ -54,13 +56,23 @@ export function RouletteWheel({
   keptIds,
   onSelectRestaurant,
   onToggleKeep,
+  onSpinningChange,
 }: RouletteWheelProps) {
   const [rotation, setRotation] = useState(0);
   const [isSpinning, setIsSpinning] = useState(false);
   const [winner, setWinner] = useState<RestaurantWithDistance | null>(null);
   const timerRef = useRef<number | null>(null);
+  const onSpinningChangeRef = useRef(onSpinningChange);
+  onSpinningChangeRef.current = onSpinningChange;
 
   const poolKey = useMemo(() => restaurants.map((r) => r.id).join(','), [restaurants]);
+
+  useEffect(() => {
+    onSpinningChangeRef.current?.(isSpinning);
+    return () => {
+      if (isSpinning) onSpinningChangeRef.current?.(false);
+    };
+  }, [isSpinning]);
 
   useEffect(() => {
     if (timerRef.current !== null) {
