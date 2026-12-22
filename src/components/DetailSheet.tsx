@@ -11,6 +11,7 @@ import {
 import type { RestaurantWithDistance } from '../types';
 import { formatDistance } from '../utils/distance';
 import { buildGoogleSearchUrl, buildNaverMapUrl } from '../utils/externalLinks';
+import { FoodPhoto } from './FoodPhoto';
 
 interface DetailSheetProps {
   restaurant: RestaurantWithDistance | null;
@@ -55,12 +56,18 @@ export function DetailSheet({ restaurant, isKept, onClose, onToggleKeep }: Detai
 
         <div className="px-5 pb-6">
           <div
-            className={`relative flex items-center justify-between rounded-2xl bg-gradient-to-br ${restaurant.gradientClass} p-4 text-white`}
+            className={`relative flex items-center justify-between overflow-hidden rounded-2xl bg-gradient-to-br ${restaurant.gradientClass} p-4 text-white`}
           >
-            <div className="flex items-center gap-3.5 min-w-0">
-              <span className="text-4xl leading-none" aria-hidden="true">
-                {restaurant.emoji}
-              </span>
+            <FoodPhoto
+              restaurant={restaurant}
+              loading="eager"
+              className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+            />
+            <div
+              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/70 via-black/45 to-black/55"
+              aria-hidden="true"
+            />
+            <div className="relative z-10 flex items-center gap-3.5 min-w-0">
               <div className="min-w-0">
                 <p className="text-xs font-medium text-white/85">{restaurant.foodCategory}</p>
                 <h2 id="detail-sheet-title" className="truncate text-lg font-extrabold">
@@ -72,7 +79,7 @@ export function DetailSheet({ restaurant, isKept, onClose, onToggleKeep }: Detai
               type="button"
               onClick={onClose}
               aria-label="상세 창 닫기"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-black/25 text-white transition hover:bg-black/40"
+              className="relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-black/25 text-white transition hover:bg-black/40"
             >
               <X className="h-4 w-4" />
             </button>

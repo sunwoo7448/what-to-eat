@@ -11,6 +11,7 @@ import {
 import type { RestaurantWithDistance, WalkRadius } from '../types';
 import { RADIUS_OPTIONS, formatDistance } from '../utils/distance';
 import { buildNaverMapUrl } from '../utils/externalLinks';
+import { FoodPhoto } from '../components/FoodPhoto';
 
 interface ReelsPageProps {
   restaurants: RestaurantWithDistance[];
@@ -171,30 +172,31 @@ export function ReelsPage({
               className={`relative flex h-dvh w-full snap-start snap-always select-none flex-col justify-between overflow-hidden bg-gradient-to-br ${restaurant.gradientClass}`}
               aria-label={`${restaurant.name} 릴스 카드`}
             >
-              {restaurant.imageUrl && (
+              {restaurant.imageUrl ? (
                 <img
                   src={restaurant.imageUrl}
                   alt={restaurant.name}
                   className="pointer-events-none absolute inset-0 h-full w-full object-cover"
                 />
+              ) : (
+                <FoodPhoto
+                  restaurant={restaurant}
+                  loading={index === 0 ? 'eager' : 'lazy'}
+                  className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+                />
               )}
 
               <div
-                className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/35 via-transparent to-black/75"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/55 via-black/20 to-black/85"
                 aria-hidden="true"
               />
 
               <div className="pointer-events-none flex flex-1 flex-col items-center justify-center px-8 pt-14 text-center">
-                <div className="flex h-36 w-36 items-center justify-center rounded-[2.5rem] bg-white/18 shadow-2xl ring-1 ring-white/30 backdrop-blur-md">
-                  <span className="text-7xl leading-none drop-shadow-md" aria-hidden="true">
-                    {restaurant.emoji}
-                  </span>
-                </div>
-                <p className="mt-5 rounded-full bg-black/25 px-3.5 py-1 text-xs font-semibold text-white/95 backdrop-blur-xs">
+                <p className="rounded-full bg-black/45 px-4 py-1.5 text-sm font-bold text-white/95 ring-1 ring-white/20 backdrop-blur-md">
                   {restaurant.signatureMenu}
                 </p>
                 {index === 0 && (
-                  <p className="mt-2.5 text-[11px] font-medium text-white/80">
+                  <p className="mt-2.5 text-[11px] font-medium text-white/80 drop-shadow-xs">
                     화면을 두 번 탭하면 KEEP에 저장돼요
                   </p>
                 )}

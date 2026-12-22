@@ -1,6 +1,7 @@
 import { Heart, MapPin } from 'lucide-react';
 import type { RestaurantWithDistance } from '../types';
 import { formatDistance } from '../utils/distance';
+import { FoodPhoto } from './FoodPhoto';
 
 interface RestaurantCardProps {
   restaurant: RestaurantWithDistance;
@@ -28,12 +29,10 @@ export function RestaurantCard({
       tabIndex={0}
       className="flex gap-3.5 rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-xs transition active:scale-[0.99] hover:border-orange-200 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-700"
     >
-      <div
-        className={`flex h-20 w-20 shrink-0 flex-col items-center justify-center rounded-2xl bg-gradient-to-br ${restaurant.gradientClass} text-white shadow-inner`}
-        aria-hidden="true"
-      >
-        <span className="text-3xl leading-none">{restaurant.emoji}</span>
-      </div>
+      <FoodPhoto
+        restaurant={restaurant}
+        className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-inner"
+      />
 
       <div className="flex min-w-0 flex-1 flex-col justify-between">
         <div>

@@ -3,6 +3,8 @@ import { Dices, ExternalLink, Heart, Info, MapPin, RotateCcw, Sparkles } from 'l
 import type { RestaurantWithDistance } from '../types';
 import { formatDistance } from '../utils/distance';
 import { buildNaverMapUrl } from '../utils/externalLinks';
+import { getFoodPhotoForRestaurant } from '../utils/foodPhoto';
+import { FoodPhoto } from './FoodPhoto';
 
 interface RouletteWheelProps {
   restaurants: RestaurantWithDistance[];
@@ -81,6 +83,12 @@ export function RouletteWheel({
   const count = restaurants.length;
   const sliceAngle = count > 0 ? 360 / count : 360;
   const showSliceText = count <= 10;
+  const ringRadius = count > 12 ? 105 : 96;
+  // 슬라이스 호 길이에 맞춰 원형 음식 사진 지름을 조절합니다(6~17px).
+  const thumbRadius = Math.max(
+    6,
+    Math.min(17, ((2 * Math.PI * ringRadius) / Math.max(count, 1)) * 0.36),
+  );
 
   const handleSpin = () => {
     if (isSpinning || count < 2) return;
@@ -132,13 +140,25 @@ export function RouletteWheel({
             role="img"
             aria-label={`식당 ${count}곳 랜덤 룰렛 원판`}
           >
+            <defs>
+              {restaurants.map((restaurant, index) => {
+                const midAngle = (index + 0.5) * sliceAngle;
+                const pos = polarToCartesian(140, 140, ringRadius, midAngle);
+                return (
+                  <clipPath id={`roulette-food-clip-${index}`} key={restaurant.id}>
+                    <circle cx={pos.x} cy={pos.y} r={thumbRadius} />
+                  </clipPath>
+                );
+              })}
+            </defs>
+
             {restaurants.map((restaurant, index) => {
               const startAngle = index * sliceAngle;
               const endAngle = startAngle + sliceAngle;
               const midAngle = startAngle + sliceAngle / 2;
               const color = SLICE_COLORS[index % SLICE_COLORS.length];
 
-              const emojiPos = polarToCartesian(140, 140, count > 12 ? 105 : 96, midAngle);
+              const thumbPos = polarToCartesian(140, 140, ringRadius, midAngle);
               const textPos = polarToCartesian(140, 140, 66, midAngle);
 
               return (
@@ -149,16 +169,23 @@ export function RouletteWheel({
                     stroke="#ffffff"
                     strokeWidth="2"
                   />
-                  <text
-                    x={emojiPos.x}
-                    y={emojiPos.y}
-                    textAnchor="middle"
-                    dominantBaseline="central"
-                    fontSize={count > 12 ? '16' : '20'}
-                    transform={`rotate(${midAngle}, ${emojiPos.x}, ${emojiPos.y})`}
-                  >
-                    {restaurant.emoji}
-                  </text>
+                  <image
+                    href={getFoodPhotoForRestaurant(restaurant)}
+                    x={thumbPos.x - thumbRadius}
+                    y={thumbPos.y - thumbRadius}
+                    width={thumbRadius * 2}
+                    height={thumbRadius * 2}
+                    preserveAspectRatio="xMidYMid slice"
+                    clipPath={`url(#roulette-food-clip-${index})`}
+                  />
+                  <circle
+                    cx={thumbPos.x}
+                    cy={thumbPos.y}
+                    r={thumbRadius}
+                    fill="none"
+                    stroke="#ffffff"
+                    strokeWidth="1.5"
+                  />
                   {showSliceText && (
                     <text
                       x={textPos.x}
@@ -220,12 +247,11 @@ export function RouletteWheel({
           </div>
 
           <div className="mt-3 flex items-center gap-3.5">
-            <div
-              className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${winner.gradientClass} text-3xl shadow-inner`}
-              aria-hidden="true"
-            >
-              {winner.emoji}
-            </div>
+            <FoodPhoto
+              restaurant={winner}
+              loading="eager"
+              className="h-16 w-16 shrink-0 rounded-2xl object-cover shadow-inner"
+            />
             <div className="min-w-0 flex-1">
               <p className="text-[11px] font-medium text-slate-500 dark:text-zinc-400">
                 {winner.foodCategory}
@@ -297,7 +323,10 @@ export function RouletteWheel({
               onClick={() => onSelectRestaurant(restaurant)}
               className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 transition hover:border-orange-300 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300"
             >
-              <span aria-hidden="true">{restaurant.emoji}</span>
+              <FoodPhoto
+                restaurant={restaurant}
+                className="h-4 w-4 shrink-0 rounded-full object-cover"
+              />
               <span>{restaurant.name}</span>
             </button>
           ))}
