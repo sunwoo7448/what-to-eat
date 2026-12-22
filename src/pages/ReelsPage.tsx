@@ -129,7 +129,7 @@ export function ReelsPage({
 
   return (
     <div className="relative h-dvh w-full overflow-hidden bg-zinc-950">
-      <header className="pointer-events-none fixed top-0 right-0 left-0 z-20 mx-auto flex max-w-md items-center justify-between gap-2 px-4 pt-4">
+      <header className="pointer-events-none fixed top-0 right-0 left-0 z-20 mx-auto flex max-w-md items-center justify-between gap-2 px-4 pt-4 safe-pt">
         <div className="pointer-events-auto flex items-center gap-1 rounded-full bg-black/45 p-1 backdrop-blur-md">
           {RADIUS_OPTIONS.map((option) => {
             const isSelected = radius === option.value;
