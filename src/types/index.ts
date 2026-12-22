@@ -9,12 +9,18 @@ export interface Coordinates {
 
 export type LocationStatus = 'idle' | 'granted' | 'fallback';
 
+/** 위치 기준의 출처 — locating(확인 중) · gps(현재 위치) · lastKnown(최근 위치) · default(기본 의정부역) · manual(사용자가 직접 선택) */
+export type LocationSource = 'locating' | 'gps' | 'lastKnown' | 'default' | 'manual';
+
 export interface LocationState {
   coords: Coordinates;
   status: LocationStatus;
+  source: LocationSource;
   label: string;
   isLoading: boolean;
   errorMessage: string | null;
+  /** 위치 배지 아래에 은은하게 표시하는 1줄 안내(예: 최근 위치 기준 · 위치 변경 가능) */
+  notice: string | null;
 }
 
 export type BrothType = 'soup' | 'grill_stir';
