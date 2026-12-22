@@ -139,7 +139,7 @@ export function GamePage({
   const axisStep = balanceFlow.currentAxis;
 
   return (
-    <div className="min-h-dvh pb-28">
+    <div className="min-h-full pb-28">
       <header className="sticky top-0 z-20 border-b border-slate-200/70 bg-slate-50/92 px-4 pt-4 pb-3 backdrop-blur-md safe-pt dark:border-zinc-800/80 dark:bg-zinc-950/92">
         <div className="flex items-center justify-between gap-2">
           <div>

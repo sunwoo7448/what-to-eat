@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Bookmark, Heart, MapPin, Plus, RefreshCw, Trash2, X } from 'lucide-react';
 import { CategoryModal } from '../components/CategoryModal';
 import { FoodPhoto } from '../components/FoodPhoto';
+import { Portal } from '../components/Portal';
 import { RestaurantCard } from '../components/RestaurantCard';
 import type { Category, LocationState, RestaurantWithDistance, WalkRadius } from '../types';
 import { RADIUS_OPTIONS, formatDistance } from '../utils/distance';
@@ -25,6 +26,8 @@ interface HomePageProps {
   onToggleKeep: (id: string) => void;
   onClearAllKeep: () => void;
   onRequestLocation: () => void;
+  /** KEEP 보관함·카테고리 관리 시트 등 홈 오버레이가 열리면 true를 알려줍니다(탭 스와이프 잠금용). */
+  onOverlayOpenChange?: (open: boolean) => void;
 }
 
 export function HomePage({
@@ -45,9 +48,14 @@ export function HomePage({
   onToggleKeep,
   onClearAllKeep,
   onRequestLocation,
+  onOverlayOpenChange,
 }: HomePageProps) {
   const [isKeepSheetOpen, setIsKeepSheetOpen] = useState(false);
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
+
+  useEffect(() => {
+    onOverlayOpenChange?.(isKeepSheetOpen || isCategoryModalOpen);
+  }, [isKeepSheetOpen, isCategoryModalOpen, onOverlayOpenChange]);
 
   const categories = useMemo(
     () => [...defaultCategories, ...customCategories],
@@ -79,7 +87,7 @@ export function HomePage({
   const currentRadiusOption = RADIUS_OPTIONS.find((opt) => opt.value === radius);
 
   return (
-    <div className="pb-24">
+    <div className="min-h-full pb-24">
       <header className="sticky top-0 z-20 border-b border-slate-200/70 bg-slate-50/92 px-4 pt-4 pb-3 backdrop-blur-md safe-pt dark:border-zinc-800/80 dark:bg-zinc-950/92">
         <div className="flex items-center justify-between gap-2">
           <div>
@@ -335,128 +343,130 @@ function KeepStorageSheet({
   const [confirmClear, setConfirmClear] = useState(false);
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-[1px] animate-fade-in"
-      onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="keep-sheet-title"
-    >
+    <Portal>
       <div
-        className="flex max-h-[82dvh] w-full max-w-md flex-col rounded-t-3xl bg-white shadow-2xl animate-sheet-up safe-pb dark:bg-zinc-900 dark:ring-1 dark:ring-zinc-800"
-        onClick={(event) => event.stopPropagation()}
+        className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-[1px] animate-fade-in"
+        onClick={onClose}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="keep-sheet-title"
       >
-        <div className="flex justify-center pt-3 pb-1">
-          <div className="h-1.5 w-10 rounded-full bg-slate-200 dark:bg-zinc-700" />
-        </div>
-
-        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3 dark:border-zinc-800">
-          <div className="flex items-center gap-2">
-            <Heart className="h-5 w-5 text-rose-500" fill="currentColor" />
-            <h2 id="keep-sheet-title" className="text-base font-bold text-slate-900 dark:text-zinc-50">
-              KEEP 보관함 ({restaurants.length}곳)
-            </h2>
+        <div
+          className="flex max-h-[82dvh] w-full max-w-md flex-col rounded-t-3xl bg-white shadow-2xl animate-sheet-up safe-pb dark:bg-zinc-900 dark:ring-1 dark:ring-zinc-800"
+          onClick={(event) => event.stopPropagation()}
+        >
+          <div className="flex justify-center pt-3 pb-1">
+            <div className="h-1.5 w-10 rounded-full bg-slate-200 dark:bg-zinc-700" />
           </div>
 
-          <div className="flex items-center gap-2">
-            {restaurants.length > 0 && !confirmClear && (
-              <button
-                type="button"
-                onClick={() => setConfirmClear(true)}
-                className="rounded-lg px-2 py-1 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-rose-600 dark:text-zinc-400 dark:hover:bg-zinc-800"
-              >
-                전체 해제
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="KEEP 보관함 닫기"
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-600 dark:bg-zinc-800 dark:text-zinc-300"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-
-        {confirmClear && (
-          <div className="flex items-center justify-between gap-2 bg-rose-50 px-5 py-2.5 text-xs text-rose-800 dark:bg-rose-500/15 dark:text-rose-300">
-            <span>보관함의 모든 식당을 해제할까요?</span>
-            <div className="flex gap-1.5">
-              <button
-                type="button"
-                onClick={() => setConfirmClear(false)}
-                className="rounded-lg bg-white px-2.5 py-1 font-semibold text-slate-700 dark:bg-zinc-800 dark:text-zinc-200"
-              >
-                취소
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  onClearAll();
-                  setConfirmClear(false);
-                }}
-                className="rounded-lg bg-rose-500 px-2.5 py-1 font-semibold text-white"
-              >
-                해제
-              </button>
+          <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3 dark:border-zinc-800">
+            <div className="flex items-center gap-2">
+              <Heart className="h-5 w-5 text-rose-500" fill="currentColor" />
+              <h2 id="keep-sheet-title" className="text-base font-bold text-slate-900 dark:text-zinc-50">
+                KEEP 보관함 ({restaurants.length}곳)
+              </h2>
             </div>
-          </div>
-        )}
 
-        <div className="flex-1 overflow-y-auto px-5 py-4">
-          {restaurants.length === 0 ? (
-            <div className="py-10 text-center">
-              <p className="text-3xl" aria-hidden="true">
-                💛
-              </p>
-              <p className="mt-2 text-sm font-bold text-slate-700 dark:text-zinc-200">
-                아직 저장한 식당이 없어요
-              </p>
-              <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">
-                마음에 드는 식당 카드의 하트 버튼을 눌러 KEEP해 보세요.
-              </p>
-            </div>
-          ) : (
-            <ul className="space-y-2.5">
-              {restaurants.map((restaurant) => (
-                <li
-                  key={restaurant.id}
-                  className="flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3 dark:border-zinc-800 dark:bg-zinc-800/60"
+            <div className="flex items-center gap-2">
+              {restaurants.length > 0 && !confirmClear && (
+                <button
+                  type="button"
+                  onClick={() => setConfirmClear(true)}
+                  className="rounded-lg px-2 py-1 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-rose-600 dark:text-zinc-400 dark:hover:bg-zinc-800"
                 >
-                  <button
-                    type="button"
-                    onClick={() => onSelect(restaurant)}
-                    className="flex min-w-0 flex-1 items-center gap-3 text-left"
-                  >
-                    <FoodPhoto
-                      restaurant={restaurant}
-                      className="h-11 w-11 shrink-0 rounded-xl object-cover"
-                    />
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-bold text-slate-900 dark:text-zinc-50">
-                        {restaurant.name}
-                      </p>
-                      <p className="truncate text-xs text-slate-500 dark:text-zinc-400">
-                        {restaurant.signatureMenu?.trim() && <>{restaurant.signatureMenu} · </>}
-                        도보 {restaurant.walkMinutes}분 ({formatDistance(restaurant.distanceMeters)})
-                      </p>
-                    </div>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onRemove(restaurant.id)}
-                    aria-label={`${restaurant.name} 보관함에서 제거`}
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-500/15"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </li>
-              ))}
-            </ul>
+                  전체 해제
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="KEEP 보관함 닫기"
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-600 dark:bg-zinc-800 dark:text-zinc-300"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+
+          {confirmClear && (
+            <div className="flex items-center justify-between gap-2 bg-rose-50 px-5 py-2.5 text-xs text-rose-800 dark:bg-rose-500/15 dark:text-rose-300">
+              <span>보관함의 모든 식당을 해제할까요?</span>
+              <div className="flex gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setConfirmClear(false)}
+                  className="rounded-lg bg-white px-2.5 py-1 font-semibold text-slate-700 dark:bg-zinc-800 dark:text-zinc-200"
+                >
+                  취소
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClearAll();
+                    setConfirmClear(false);
+                  }}
+                  className="rounded-lg bg-rose-500 px-2.5 py-1 font-semibold text-white"
+                >
+                  해제
+                </button>
+              </div>
+            </div>
           )}
+
+          <div className="flex-1 overflow-y-auto px-5 py-4">
+            {restaurants.length === 0 ? (
+              <div className="py-10 text-center">
+                <p className="text-3xl" aria-hidden="true">
+                  💛
+                </p>
+                <p className="mt-2 text-sm font-bold text-slate-700 dark:text-zinc-200">
+                  아직 저장한 식당이 없어요
+                </p>
+                <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">
+                  마음에 드는 식당 카드의 하트 버튼을 눌러 KEEP해 보세요.
+                </p>
+              </div>
+            ) : (
+              <ul className="space-y-2.5">
+                {restaurants.map((restaurant) => (
+                  <li
+                    key={restaurant.id}
+                    className="flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3 dark:border-zinc-800 dark:bg-zinc-800/60"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => onSelect(restaurant)}
+                      className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                    >
+                      <FoodPhoto
+                        restaurant={restaurant}
+                        className="h-11 w-11 shrink-0 rounded-xl object-cover"
+                      />
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-bold text-slate-900 dark:text-zinc-50">
+                          {restaurant.name}
+                        </p>
+                        <p className="truncate text-xs text-slate-500 dark:text-zinc-400">
+                          {restaurant.signatureMenu?.trim() && <>{restaurant.signatureMenu} · </>}
+                          도보 {restaurant.walkMinutes}분 ({formatDistance(restaurant.distanceMeters)})
+                        </p>
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onRemove(restaurant.id)}
+                      aria-label={`${restaurant.name} 보관함에서 제거`}
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-500/15"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         </div>
       </div>
-    </div>
+    </Portal>
   );
 }
