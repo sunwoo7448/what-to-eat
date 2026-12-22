@@ -1,5 +1,5 @@
 import { SAMPLE_RESTAURANTS } from '../data/restaurants';
-import type { Coordinates, Restaurant, WalkRadius } from '../types';
+import type { BrothType, Coordinates, Restaurant, StapleType, WalkRadius } from '../types';
 
 export interface FetchRestaurantsParams {
   origin: Coordinates;
@@ -9,18 +9,445 @@ export interface FetchRestaurantsParams {
 export interface RestaurantDataSource {
   source: 'sample' | 'kakao';
   restaurants: Restaurant[];
+  /** 카카오 API 호출이 실패해 샘플 데이터로 대체된 경우 짧은 사유 */
+  fallbackReason?: string | null;
+}
+
+const KAKAO_CATEGORY_SEARCH_URL = 'https://dapi.kakao.com/v2/local/search/category.json';
+const KAKAO_CATEGORY_GROUP_CODE = 'FD6';
+const KAKAO_MAX_PAGES = 3;
+const KAKAO_PAGE_SIZE = 15;
+const KAKAO_TIMEOUT_MS = 8000;
+const KAKAO_CACHE_TTL_MS = 5 * 60 * 1000;
+
+interface KakaoCategoryDocument {
+  id: string;
+  place_name: string;
+  category_name: string;
+  road_address_name: string;
+  address_name: string;
+  y: string;
+  x: string;
+  place_url: string;
+}
+
+interface KakaoCategoryResponse {
+  documents: KakaoCategoryDocument[];
+  meta?: {
+    is_end?: boolean;
+  };
+}
+
+interface KakaoCacheEntry {
+  expiresAt: number;
+  restaurants: Restaurant[];
+}
+
+class KakaoApiError extends Error {
+  reason: string;
+
+  constructor(reason: string) {
+    super(reason);
+    this.name = 'KakaoApiError';
+    this.reason = reason;
+  }
+}
+
+const kakaoCache = new Map<string, KakaoCacheEntry>();
+
+/** 테스트에서 캐시 상태를 초기화할 때 사용합니다. */
+export function clearKakaoRestaurantCache(): void {
+  kakaoCache.clear();
+}
+
+function getKakaoRestApiKey(): string {
+  const env = import.meta.env as Record<string, string | undefined> | undefined;
+  return (env?.VITE_KAKAO_REST_API_KEY ?? '').trim();
+}
+
+/** 소수점 3자리로 반올림한 좌표 + 반경을 캐시 키로 사용합니다. */
+export function buildKakaoCacheKey(origin: Coordinates, radius: WalkRadius): string {
+  const roundedLat = origin.lat.toFixed(3);
+  const roundedLng = origin.lng.toFixed(3);
+  return `${roundedLat},${roundedLng},${radius}`;
+}
+
+interface ClassificationRule {
+  keywords: string[];
+  emoji: string;
+  gradientClass: string;
+  brothType: BrothType;
+  stapleType: StapleType;
+  tags: string[];
 }
 
 /**
- * 1단계에서는 샘플 데이터를 반환합니다.
- * 2단계에서 VITE_KAKAO_REST_API_KEY(.env)와 카카오 로컬 API(FD6 음식점 카테고리 반경 검색)를
- * 이 함수 내부에 연동해 실제 주변 식당을 반환하도록 확장할 예정입니다.
+ * 카카오 category_name(예: "음식점 > 한식 > 국밥")과 place_name 키워드로
+ * 화면 표시용 분류·이모지·그라데이션·밸런스 타입을 추정합니다.
+ * 가격·영업시간·메뉴처럼 API가 제공하지 않는 정보는 이 함수에서 만들지 않습니다.
+ */
+const CLASSIFICATION_RULES: ClassificationRule[] = [
+  {
+    keywords: ['마라'],
+    emoji: '🌶️',
+    gradientClass: 'from-red-600 via-rose-600 to-pink-500',
+    brothType: 'soup',
+    stapleType: 'noodle_bread',
+    tags: ['매콤한', '면/파스타', '혼밥'],
+  },
+  {
+    keywords: ['닭발', '불닭'],
+    emoji: '🍗',
+    gradientClass: 'from-rose-700 via-red-700 to-zinc-800',
+    brothType: 'grill_stir',
+    stapleType: 'rice',
+    tags: ['매콤한', '야식/회식'],
+  },
+  {
+    keywords: ['부대찌개', '김치찌개', '순두부', '된장찌개', '찌개', '전골'],
+    emoji: '🍲',
+    gradientClass: 'from-rose-500 via-orange-500 to-amber-500',
+    brothType: 'soup',
+    stapleType: 'rice',
+    tags: ['해장', '혼밥'],
+  },
+  {
+    keywords: ['국밥', '순대국', '해장국', '감자탕', '설렁탕', '곰탕', '추어탕', '육개장', '갈비탕', '삼계탕'],
+    emoji: '🥣',
+    gradientClass: 'from-stone-600 via-amber-700 to-orange-600',
+    brothType: 'soup',
+    stapleType: 'rice',
+    tags: ['해장', '혼밥'],
+  },
+  {
+    keywords: ['짬뽕'],
+    emoji: '🦐',
+    gradientClass: 'from-red-500 via-orange-500 to-yellow-500',
+    brothType: 'soup',
+    stapleType: 'noodle_bread',
+    tags: ['해장', '매콤한', '면/파스타'],
+  },
+  {
+    keywords: ['라멘'],
+    emoji: '🍥',
+    gradientClass: 'from-orange-500 via-amber-600 to-yellow-600',
+    brothType: 'soup',
+    stapleType: 'noodle_bread',
+    tags: ['면/파스타', '혼밥', '해장'],
+  },
+  {
+    keywords: ['파스타', '스파게티', '리조또'],
+    emoji: '🍝',
+    gradientClass: 'from-violet-500 via-fuchsia-500 to-rose-400',
+    brothType: 'grill_stir',
+    stapleType: 'noodle_bread',
+    tags: ['데이트', '면/파스타'],
+  },
+  {
+    keywords: ['칼국수', '칼제비', '수제비', '국수', '우동', '냉면', '막국수', '소바', '메밀', '라면', '쌀국수'],
+    emoji: '🍜',
+    gradientClass: 'from-amber-500 via-yellow-500 to-orange-400',
+    brothType: 'soup',
+    stapleType: 'noodle_bread',
+    tags: ['면/파스타', '혼밥', '해장'],
+  },
+  {
+    keywords: ['초밥', '스시', '사시미', '숙성회', '물회', '육회', '연어', '참치', '해산물', '조개'],
+    emoji: '🍣',
+    gradientClass: 'from-sky-500 via-cyan-500 to-teal-500',
+    brothType: 'grill_stir',
+    stapleType: 'rice',
+    tags: ['회/초밥', '데이트'],
+  },
+  {
+    keywords: ['돈가스', '돈까스', '가츠'],
+    emoji: '🍱',
+    gradientClass: 'from-amber-400 via-orange-500 to-amber-600',
+    brothType: 'grill_stir',
+    stapleType: 'rice',
+    tags: ['혼밥', '고기/구이'],
+  },
+  {
+    keywords: ['덮밥', '카레', '규동'],
+    emoji: '🍛',
+    gradientClass: 'from-amber-500 via-orange-500 to-yellow-500',
+    brothType: 'grill_stir',
+    stapleType: 'rice',
+    tags: ['혼밥'],
+  },
+  {
+    keywords: ['버거', '햄버거'],
+    emoji: '🍔',
+    gradientClass: 'from-amber-500 via-orange-600 to-red-500',
+    brothType: 'grill_stir',
+    stapleType: 'noodle_bread',
+    tags: ['데이트', '혼밥'],
+  },
+  {
+    keywords: ['피자'],
+    emoji: '🍕',
+    gradientClass: 'from-orange-500 via-red-500 to-rose-500',
+    brothType: 'grill_stir',
+    stapleType: 'noodle_bread',
+    tags: ['데이트', '야식/회식'],
+  },
+  {
+    keywords: ['치킨', '후라이드', '닭강정'],
+    emoji: '🍗',
+    gradientClass: 'from-amber-500 via-orange-600 to-rose-500',
+    brothType: 'grill_stir',
+    stapleType: 'rice',
+    tags: ['야식/회식'],
+  },
+  {
+    keywords: ['고기', '구이', '삼겹', '갈비', '숯불', '정육', '육류', '곱창', '막창', '족발', '보쌈', '닭갈비'],
+    emoji: '🥩',
+    gradientClass: 'from-zinc-700 via-red-700 to-orange-600',
+    brothType: 'grill_stir',
+    stapleType: 'rice',
+    tags: ['고기/구이', '야식/회식'],
+  },
+  {
+    keywords: ['중식', '짜장', '탕수육', '만두', '딤섬', '우육면'],
+    emoji: '🥟',
+    gradientClass: 'from-red-500 via-orange-500 to-yellow-500',
+    brothType: 'grill_stir',
+    stapleType: 'noodle_bread',
+    tags: ['혼밥'],
+  },
+  {
+    keywords: ['분식', '떡볶이', '김밥', '어묵', '튀김'],
+    emoji: '🍢',
+    gradientClass: 'from-amber-500 via-yellow-500 to-orange-400',
+    brothType: 'grill_stir',
+    stapleType: 'noodle_bread',
+    tags: ['가성비', '혼밥'],
+  },
+  {
+    keywords: ['포차', '주점', '호프', '술집', '이자카야', '야식', '펍'],
+    emoji: '🏮',
+    gradientClass: 'from-rose-700 via-red-700 to-zinc-800',
+    brothType: 'grill_stir',
+    stapleType: 'rice',
+    tags: ['야식/회식'],
+  },
+  {
+    keywords: ['카페', '디저트', '베이커리', '브런치', '토스트', '도넛', '케이크', '와플', '아이스크림', '커피'],
+    emoji: '🥐',
+    gradientClass: 'from-lime-500 via-emerald-500 to-teal-500',
+    brothType: 'grill_stir',
+    stapleType: 'noodle_bread',
+    tags: ['데이트'],
+  },
+  {
+    keywords: ['샐러드', '포케', '비건', '채식'],
+    emoji: '🥗',
+    gradientClass: 'from-emerald-500 via-green-500 to-teal-500',
+    brothType: 'grill_stir',
+    stapleType: 'rice',
+    tags: ['데이트'],
+  },
+  {
+    keywords: ['한식', '백반', '정식', '가정식', '쌈밥', '비빔밥'],
+    emoji: '🍚',
+    gradientClass: 'from-amber-500 via-orange-500 to-yellow-500',
+    brothType: 'grill_stir',
+    stapleType: 'rice',
+    tags: ['혼밥'],
+  },
+  {
+    keywords: ['일식'],
+    emoji: '🍱',
+    gradientClass: 'from-amber-400 via-orange-500 to-amber-600',
+    brothType: 'grill_stir',
+    stapleType: 'rice',
+    tags: ['혼밥'],
+  },
+  {
+    keywords: ['양식'],
+    emoji: '🍽️',
+    gradientClass: 'from-violet-500 via-fuchsia-500 to-rose-400',
+    brothType: 'grill_stir',
+    stapleType: 'noodle_bread',
+    tags: ['데이트'],
+  },
+];
+
+const DEFAULT_CLASSIFICATION: ClassificationRule = {
+  keywords: [],
+  emoji: '🍽️',
+  gradientClass: 'from-orange-500 via-amber-500 to-yellow-500',
+  brothType: 'grill_stir',
+  stapleType: 'rice',
+  tags: [],
+};
+
+function inferTags(ruleTags: string[], searchableText: string): string[] {
+  const tags = [...ruleTags];
+  const spicyKeywords = ['매운', '매콤', '얼큰', '칼칼', '불맛', '불닭', '닭발'];
+  if (spicyKeywords.some((keyword) => searchableText.includes(keyword)) && !tags.includes('매콤한')) {
+    tags.push('매콤한');
+  }
+  return tags;
+}
+
+/** 카카오 category_name 경로를 화면 표시용 짧은 분류명으로 바꿉니다. */
+export function formatKakaoFoodCategory(categoryName: string): string {
+  const parts = categoryName
+    .split('>')
+    .map((part) => part.trim())
+    .filter((part) => part.length > 0 && part !== '음식점' && part !== '외식');
+  if (parts.length === 0) return '음식점';
+  return parts.slice(-2).join(' · ');
+}
+
+/**
+ * 카카오 로컬 API 문서 1건을 앱의 Restaurant 타입으로 변환합니다.
+ * 카카오 응답에는 가격·영업시간·메뉴가 없으므로 해당 값은 항상 null로 둡니다.
+ */
+export function mapKakaoDocumentToRestaurant(doc: KakaoCategoryDocument): Restaurant {
+  const name = doc.place_name ?? '';
+  const categoryName = doc.category_name ?? '';
+  const searchableText = `${categoryName} ${name}`.toLowerCase();
+  const rule = CLASSIFICATION_RULES.find((candidate) =>
+    candidate.keywords.some((keyword) => searchableText.includes(keyword)),
+  ) ?? DEFAULT_CLASSIFICATION;
+  const foodCategory = formatKakaoFoodCategory(categoryName);
+
+  return {
+    id: `kakao_${doc.id}`,
+    name,
+    foodCategory,
+    signatureMenu: '메뉴 미확인',
+    price: null,
+    priceNote: null,
+    menuItems: null,
+    openHours: null,
+    address: doc.road_address_name || doc.address_name || '',
+    lat: Number(doc.y),
+    lng: Number(doc.x),
+    description: `카카오맵에 등록된 ${foodCategory} 음식점입니다. 세부 메뉴·가격·영업시간은 아래 버튼으로 확인해 주세요.`,
+    tags: inferTags(rule.tags, searchableText),
+    emoji: rule.emoji,
+    gradientClass: rule.gradientClass,
+    brothType: rule.brothType,
+    stapleType: rule.stapleType,
+    imageUrl: null,
+    kakaoPlaceUrl: doc.place_url || null,
+  };
+}
+
+function toHttpErrorReason(status: number): string {
+  if (status === 401 || status === 403) return `인증 오류(${status})`;
+  if (status === 429) return '호출 한도 초과(429)';
+  return `HTTP 오류(${status})`;
+}
+
+async function fetchKakaoCategoryPage(
+  apiKey: string,
+  params: FetchRestaurantsParams,
+  page: number,
+): Promise<KakaoCategoryResponse> {
+  const searchParams = new URLSearchParams({
+    category_group_code: KAKAO_CATEGORY_GROUP_CODE,
+    x: String(params.origin.lng),
+    y: String(params.origin.lat),
+    radius: String(params.radius),
+    size: String(KAKAO_PAGE_SIZE),
+    page: String(page),
+    sort: 'distance',
+  });
+  const url = `${KAKAO_CATEGORY_SEARCH_URL}?${searchParams.toString()}`;
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), KAKAO_TIMEOUT_MS);
+
+  try {
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: {
+        Authorization: `KakaoAK ${apiKey}`,
+      },
+      signal: controller.signal,
+    });
+
+    if (!response.ok) {
+      throw new KakaoApiError(toHttpErrorReason(response.status));
+    }
+
+    const data = (await response.json()) as KakaoCategoryResponse;
+    if (!data || !Array.isArray(data.documents)) {
+      throw new KakaoApiError('응답 형식 오류');
+    }
+    return data;
+  } catch (error) {
+    if (error instanceof KakaoApiError) throw error;
+    if ((error as { name?: string } | null)?.name === 'AbortError') {
+      throw new KakaoApiError('응답 시간 초과');
+    }
+    throw new KakaoApiError('네트워크 오류');
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
+/**
+ * 주변 음식점을 불러옵니다.
+ * - VITE_KAKAO_REST_API_KEY가 비어 있으면 즉시 샘플 데이터(source: 'sample')를 반환합니다.
+ * - 키가 있으면 카카오 로컬 카테고리 검색(FD6)을 최대 3페이지(45건)까지 호출합니다.
+ * - 같은 좌표(소수점 3자리 반올림) + 반경은 5분 동안 메모리 캐시합니다.
+ * - 오류(네트워크·HTTP·401·429·시간 초과) 시 샘플 데이터로 대체하고 fallbackReason을 돌려줍니다.
  */
 export async function fetchNearbyRestaurants(
-  _params: FetchRestaurantsParams,
+  params: FetchRestaurantsParams,
 ): Promise<RestaurantDataSource> {
-  return {
-    source: 'sample',
-    restaurants: SAMPLE_RESTAURANTS,
-  };
+  const apiKey = getKakaoRestApiKey();
+  if (!apiKey) {
+    return {
+      source: 'sample',
+      restaurants: SAMPLE_RESTAURANTS,
+      fallbackReason: null,
+    };
+  }
+
+  const cacheKey = buildKakaoCacheKey(params.origin, params.radius);
+  const cached = kakaoCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    return {
+      source: 'kakao',
+      restaurants: cached.restaurants,
+      fallbackReason: null,
+    };
+  }
+
+  try {
+    const restaurants: Restaurant[] = [];
+    for (let page = 1; page <= KAKAO_MAX_PAGES; page += 1) {
+      const data = await fetchKakaoCategoryPage(apiKey, params, page);
+      for (const doc of data.documents) {
+        restaurants.push(mapKakaoDocumentToRestaurant(doc));
+      }
+      if (data.meta?.is_end === true || data.documents.length === 0) {
+        break;
+      }
+    }
+
+    kakaoCache.set(cacheKey, {
+      expiresAt: Date.now() + KAKAO_CACHE_TTL_MS,
+      restaurants,
+    });
+
+    return {
+      source: 'kakao',
+      restaurants,
+      fallbackReason: null,
+    };
+  } catch (error) {
+    const fallbackReason = error instanceof KakaoApiError ? error.reason : '네트워크 오류';
+    return {
+      source: 'sample',
+      restaurants: SAMPLE_RESTAURANTS,
+      fallbackReason,
+    };
+  }
 }
