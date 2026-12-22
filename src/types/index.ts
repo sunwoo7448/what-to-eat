@@ -25,7 +25,8 @@ export interface Restaurant {
   id: string;
   name: string;
   foodCategory: string;
-  signatureMenu: string;
+  /** 카카오 API에는 대표 메뉴 정보가 없어 null로 둡니다. */
+  signatureMenu: string | null;
   price: number | null;
   priceNote: string | null;
   menuItems: string[] | null;

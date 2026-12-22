@@ -16,6 +16,8 @@ export function RestaurantCard({
   onSelect,
   onToggleKeep,
 }: RestaurantCardProps) {
+  const signatureMenu = restaurant.signatureMenu?.trim() ? restaurant.signatureMenu : null;
+
   return (
     <article
       onClick={() => onSelect(restaurant)}
@@ -34,7 +36,7 @@ export function RestaurantCard({
         className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-inner"
       />
 
-      <div className="flex min-w-0 flex-1 flex-col justify-between">
+      <div className="flex min-h-20 min-w-0 flex-1 flex-col justify-between">
         <div>
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
@@ -63,9 +65,11 @@ export function RestaurantCard({
             </button>
           </div>
 
-          <p className="mt-1 truncate text-xs text-slate-600 dark:text-zinc-300">
-            대표: <span className="font-medium">{restaurant.signatureMenu}</span>
-          </p>
+          {signatureMenu && (
+            <p className="mt-1 truncate text-xs text-slate-600 dark:text-zinc-300">
+              대표: <span className="font-medium">{signatureMenu}</span>
+            </p>
+          )}
         </div>
 
         <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
@@ -80,13 +84,9 @@ export function RestaurantCard({
             </span>
           </div>
 
-          {restaurant.price !== null ? (
+          {restaurant.price !== null && (
             <span className="text-xs font-bold text-slate-900 dark:text-zinc-100">
               {restaurant.price.toLocaleString('ko-KR')}원
-            </span>
-          ) : (
-            <span className="rounded-md bg-amber-100 px-1.5 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
-              가격 미확인
             </span>
           )}
         </div>

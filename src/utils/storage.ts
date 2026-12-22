@@ -9,6 +9,9 @@ export type KeepSnapshots = Record<string, Restaurant>;
 
 export type LocationDecision = 'agreed' | 'declined' | null;
 
+/** v1.1.3 이하에서 저장된 KEEP 스냅샷의 예전 대표 메뉴 자리표시자 (불러올 때 null로 정규화) */
+const LEGACY_MENU_UNKNOWN = '메뉴 미확인';
+
 export function loadKeepIds(): string[] {
   try {
     const raw = localStorage.getItem(KEEP_STORAGE_KEY);
@@ -36,7 +39,7 @@ function isRestaurantSnapshot(value: unknown): value is Restaurant {
     typeof item.id === 'string' &&
     typeof item.name === 'string' &&
     typeof item.foodCategory === 'string' &&
-    typeof item.signatureMenu === 'string' &&
+    (item.signatureMenu === null || typeof item.signatureMenu === 'string') &&
     (item.price === null || typeof item.price === 'number') &&
     (item.priceNote === null || typeof item.priceNote === 'string') &&
     (item.menuItems === null || Array.isArray(item.menuItems)) &&
@@ -71,7 +74,10 @@ export function loadKeepSnapshots(): KeepSnapshots {
     const snapshots: KeepSnapshots = {};
     for (const [key, value] of Object.entries(parsed as Record<string, unknown>)) {
       if (isRestaurantSnapshot(value) && value.id === key) {
-        snapshots[key] = value;
+        snapshots[key] =
+          value.signatureMenu === LEGACY_MENU_UNKNOWN
+            ? { ...value, signatureMenu: null }
+            : value;
       }
     }
     return snapshots;

@@ -10,7 +10,7 @@ export function matchesCategory(restaurant: RestaurantWithDistance, category: Ca
 
   const searchableText = [
     restaurant.name,
-    restaurant.signatureMenu,
+    restaurant.signatureMenu ?? '',
     restaurant.foodCategory,
     restaurant.description,
     ...restaurant.tags,
