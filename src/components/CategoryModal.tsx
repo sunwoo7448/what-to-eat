@@ -208,7 +208,7 @@ export function CategoryModal({
                 </h3>
                 <span className="inline-flex items-center gap-1 text-[11px] text-slate-500 dark:text-zinc-400">
                   <Lock className="h-3 w-3" />
-                  기본 10개는 고정
+                  기본 {defaultCategories.length}개는 고정
                 </span>
               </div>
 
