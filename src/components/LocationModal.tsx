@@ -98,7 +98,7 @@ export function LocationModal({
   return (
     <Portal>
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-5 backdrop-blur-xs animate-fade-in"
+        className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-black/45 p-5"
         role="dialog"
         aria-modal="true"
         aria-labelledby="location-modal-title"
@@ -107,42 +107,37 @@ export function LocationModal({
         }}
       >
         <div
-          className="max-h-[85dvh] w-full max-w-sm overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl dark:bg-zinc-900 dark:ring-1 dark:ring-zinc-800"
+          className="max-h-[85dvh] w-full max-w-sm overflow-y-auto rounded-2xl border border-line bg-card p-5"
           onClick={(event) => event.stopPropagation()}
         >
           <div className="mb-4 flex items-start justify-between">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-orange-100 text-orange-600 dark:bg-orange-500/15 dark:text-orange-400">
-              <MapPin className="h-6 w-6" />
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent-soft text-accent">
+              <MapPin className="h-5 w-5" />
             </div>
             <button
               type="button"
               onClick={onClose}
               disabled={isLoading}
               aria-label="위치 설정 닫기"
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition active:scale-95 hover:bg-slate-200 disabled:opacity-60 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-surface text-ink-sub transition active:scale-95 disabled:opacity-60"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
 
-          <h2
-            id="location-modal-title"
-            className="text-xl font-bold tracking-tight text-slate-900 dark:text-zinc-50"
-          >
+          <h2 id="location-modal-title" className="text-lg font-bold tracking-tight text-ink">
             위치 설정
           </h2>
-          <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-zinc-400">
+          <p className="mt-1.5 text-sm leading-relaxed text-ink-sub">
             현재 위치(GPS)를 다시 찾거나, 역·동네·주소를 검색해 주변 맛집을 찾아보세요.
           </p>
 
           {/* 현재 기준 위치 카드 */}
-          <div className="mt-4 rounded-2xl bg-slate-50 px-3.5 py-2.5 text-xs leading-relaxed text-slate-600 dark:bg-zinc-800/80 dark:text-zinc-400">
+          <div className="mt-4 rounded-xl bg-surface px-3.5 py-2.5 text-xs leading-relaxed text-ink-sub">
             {currentLabel && (
-              <p className="flex items-center gap-1.5 text-slate-700 dark:text-zinc-300">
+              <p className="flex items-center gap-1.5 text-ink-sub">
                 <span className="shrink-0">지금 기준:</span>
-                <span className="truncate font-semibold text-slate-800 dark:text-zinc-200">
-                  {currentLabel}
-                </span>
+                <span className="truncate font-semibold text-ink">{currentLabel}</span>
               </p>
             )}
             <p className={currentLabel ? 'mt-1' : undefined}>
@@ -156,7 +151,7 @@ export function LocationModal({
             type="button"
             onClick={onUseCurrentLocation}
             disabled={isLoading}
-            className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl bg-orange-500 px-4 py-3 text-sm font-semibold text-white transition active:scale-[0.99] disabled:opacity-60 hover:bg-orange-600 dark:bg-orange-500 dark:hover:bg-orange-400"
+            className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-3 text-sm font-semibold text-white transition active:scale-[0.99] hover:bg-accent-hover disabled:opacity-60"
           >
             <Navigation className="h-4 w-4" />
             {isLoading ? '위치 확인 중...' : '현재 위치로 재설정'}
@@ -173,7 +168,7 @@ export function LocationModal({
           >
             <div className="relative min-w-0 flex-1">
               <Search
-                className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-zinc-500"
+                className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-ink-muted"
                 aria-hidden="true"
               />
               <input
@@ -185,14 +180,14 @@ export function LocationModal({
                 enterKeyHint="search"
                 autoComplete="off"
                 spellCheck={false}
-                className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3 pr-9 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-orange-400 focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-orange-400 dark:focus:bg-zinc-800"
+                className="w-full rounded-xl border border-line bg-surface py-3 pr-9 pl-9 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:bg-bg focus:outline-none"
               />
               {query.length > 0 && (
                 <button
                   type="button"
                   onClick={clearQuery}
                   aria-label="검색어 지우기"
-                  className="absolute top-1/2 right-2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-slate-200 text-slate-600 transition active:scale-95 hover:bg-slate-300 dark:bg-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-600"
+                  className="absolute top-1/2 right-2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-line text-ink-sub transition active:scale-95"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -201,7 +196,7 @@ export function LocationModal({
             <button
               type="submit"
               disabled={isSearching || trimmedQuery.length === 0}
-              className="shrink-0 rounded-2xl bg-orange-500 px-4 py-3 text-sm font-bold text-white transition active:scale-[0.99] hover:bg-orange-600 disabled:opacity-50 dark:bg-orange-500 dark:hover:bg-orange-400"
+              className="shrink-0 rounded-xl bg-accent px-4 py-3 text-sm font-bold text-white transition active:scale-[0.99] hover:bg-accent-hover disabled:opacity-50"
             >
               검색
             </button>
@@ -210,11 +205,11 @@ export function LocationModal({
           {/* 검색 중 표시 */}
           {isSearching && (
             <div
-              className="mt-3 flex items-center justify-center gap-2 py-2 text-xs text-slate-500 dark:text-zinc-400"
+              className="mt-3 flex items-center justify-center gap-2 py-2 text-xs text-ink-sub"
               role="status"
               aria-live="polite"
             >
-              <Loader2 className="h-4 w-4 animate-spin text-orange-500" aria-hidden="true" />
+              <Loader2 className="h-4 w-4 animate-spin text-accent" aria-hidden="true" />
               <span>위치를 검색하는 중...</span>
             </div>
           )}
@@ -222,7 +217,7 @@ export function LocationModal({
           {/* 검색 오류 */}
           {!isSearching && searchError && (
             <p
-              className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-500/15 dark:text-amber-300"
+              className="mt-3 rounded-lg bg-warn-soft px-3 py-2 text-xs text-warn-ink"
               role="alert"
             >
               검색에 실패했어요 ({searchError})
@@ -232,7 +227,7 @@ export function LocationModal({
           {/* 검색 결과 */}
           {!isSearching && !searchError && hasSearched && results.length > 0 && (
             <div className="mt-3">
-              <p className="px-1 pb-1.5 text-[11px] font-semibold text-slate-500 dark:text-zinc-400">
+              <p className="px-1 pb-1.5 text-[11px] font-semibold text-ink-muted">
                 검색 결과 {results.length}곳
               </p>
               <ul className="space-y-1.5">
@@ -241,23 +236,23 @@ export function LocationModal({
                     <button
                       type="button"
                       onClick={() => onSelectPlace(place)}
-                      className="flex w-full items-start gap-2 rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 text-left transition active:scale-[0.99] hover:border-orange-300 hover:bg-orange-50/50 dark:border-zinc-700 dark:bg-zinc-800/70 dark:hover:border-orange-500/50 dark:hover:bg-zinc-800"
+                      className="flex w-full items-start gap-2 rounded-xl border border-line bg-bg px-3.5 py-2.5 text-left transition active:scale-[0.99] hover:bg-surface"
                     >
                       <MapPin
-                        className="mt-0.5 h-4 w-4 shrink-0 text-orange-500 dark:text-orange-400"
+                        className="mt-0.5 h-4 w-4 shrink-0 text-accent"
                         aria-hidden="true"
                       />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-bold text-slate-900 dark:text-zinc-50">
+                        <span className="block truncate text-sm font-bold text-ink">
                           {place.name}
                         </span>
                         {place.address && (
-                          <span className="mt-0.5 block truncate text-[11px] text-slate-500 dark:text-zinc-400">
+                          <span className="mt-0.5 block truncate text-[11px] text-ink-sub">
                             {place.address}
                           </span>
                         )}
                         {place.category && (
-                          <span className="mt-0.5 inline-block rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-zinc-700 dark:text-zinc-300">
+                          <span className="mt-0.5 inline-block rounded-full bg-surface px-1.5 py-0.5 text-[10px] font-medium text-ink-sub">
                             {place.category}
                           </span>
                         )}
@@ -271,7 +266,7 @@ export function LocationModal({
 
           {/* 검색 결과 0건 */}
           {!isSearching && !searchError && hasSearched && results.length === 0 && (
-            <p className="mt-3 rounded-xl bg-slate-50 px-3 py-2.5 text-xs text-slate-600 dark:bg-zinc-800/70 dark:text-zinc-400">
+            <p className="mt-3 rounded-lg bg-surface px-3 py-2.5 text-xs text-ink-sub">
               검색 결과가 없어요. 다른 역 이름이나 동네 이름으로 검색해 보세요.
             </p>
           )}
@@ -280,13 +275,11 @@ export function LocationModal({
           {trimmedQuery.length === 0 && recentLocations.length > 0 && (
             <div className="mt-4">
               <div className="flex items-center justify-between px-1 pb-1.5">
-                <p className="text-[11px] font-semibold text-slate-500 dark:text-zinc-400">
-                  최근 검색한 위치
-                </p>
+                <p className="text-[11px] font-semibold text-ink-muted">최근 검색한 위치</p>
                 <button
                   type="button"
                   onClick={onClearRecentLocations}
-                  className="text-[11px] font-semibold text-slate-400 transition hover:text-slate-600 dark:text-zinc-500 dark:hover:text-zinc-300"
+                  className="text-[11px] font-semibold text-ink-muted transition hover:text-ink-sub"
                 >
                   전체 지우기
                 </button>
@@ -295,21 +288,21 @@ export function LocationModal({
                 {recentLocations.map((item) => (
                   <span
                     key={item.id}
-                    className="inline-flex items-center overflow-hidden rounded-full border border-slate-200 bg-slate-50 dark:border-zinc-700 dark:bg-zinc-800"
+                    className="inline-flex items-center overflow-hidden rounded-full border border-line bg-surface"
                   >
                     <button
                       type="button"
                       onClick={() => onSelectPlace(item)}
-                      className="flex max-w-[11rem] items-center gap-1 py-1.5 pr-2 pl-3 text-xs font-semibold text-slate-700 transition hover:text-orange-600 dark:text-zinc-200 dark:hover:text-orange-400"
+                      className="flex max-w-[11rem] items-center gap-1 py-1.5 pr-2 pl-3 text-xs font-semibold text-ink-sub transition hover:text-accent"
                     >
-                      <MapPin className="h-3 w-3 shrink-0 text-orange-500 dark:text-orange-400" aria-hidden="true" />
+                      <MapPin className="h-3 w-3 shrink-0 text-accent" aria-hidden="true" />
                       <span className="truncate">{item.name}</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => onRemoveRecentLocation(item.id)}
                       aria-label={`${item.name} 최근 검색에서 삭제`}
-                      className="flex h-7 w-7 items-center justify-center text-slate-400 transition hover:bg-slate-200 hover:text-slate-600 dark:text-zinc-500 dark:hover:bg-zinc-700 dark:hover:text-zinc-300"
+                      className="flex h-7 w-7 items-center justify-center text-ink-muted transition hover:text-ink-sub"
                     >
                       <X className="h-3 w-3" />
                     </button>

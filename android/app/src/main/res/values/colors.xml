@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 웹 앱 라이트 배경(#FFFFFF)과 일치 -->
+    <color name="splash_background">#FFFFFF</color>
+    <color name="colorPrimary">#EA580C</color>
+    <color name="colorPrimaryDark">#FFFFFF</color>
+    <color name="colorAccent">#EA580C</color>
+</resources>

@@ -1,8 +1,81 @@
 @import "tailwindcss";
 
+/* ===== 디자인 토큰 → Tailwind 유틸리티 매핑 =====
+   :root(라이트)와 @media (prefers-color-scheme: dark)(다크)의 CSS 변수를 그대로 참조하므로
+   OS 테마가 바뀌면 모든 화면(홈·릴스·밸런스·룰렛·시트·모달·오프닝)이 자동으로 전환됩니다. */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-card: var(--card);
+  --color-line: var(--border);
+  --color-divider: var(--divider);
+  --color-ink: var(--text);
+  --color-ink-sub: var(--text-sub);
+  --color-ink-muted: var(--text-muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-ink: var(--accent-ink);
+  --color-heart: var(--heart);
+  --color-heart-soft: var(--heart-soft);
+  --color-warn-soft: var(--warn-soft);
+  --color-warn-ink: var(--warn-ink);
+  --color-info-soft: var(--info-soft);
+  --color-info-ink: var(--info-ink);
+}
+
+/* ===== 라이트 모드(기본) — 당근·배민·캐치테이블 감성의 정갈한 톤 ===== */
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff;
+  --surface: #f5f6f8;
+  --card: #ffffff;
+  --border: #e5e7eb;
+  --divider: #eceef2;
+  --text: #111827;
+  --text-sub: #6b7280;
+  --text-muted: #9ca3af;
+  --accent: #ea580c;
+  --accent-hover: #c2410c;
+  --accent-soft: #fff1e8;
+  --accent-ink: #c2410c;
+  --heart: #e11d48;
+  --heart-soft: #ffe4e6;
+  --warn-soft: #fffbeb;
+  --warn-ink: #92400e;
+  --info-soft: #eff6ff;
+  --info-ink: #1d4ed8;
+}
+
+/* ===== 다크 모드 — 눈 편한 차분한 상용 다크 ===== */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111214;
+    --surface: #1a1c1f;
+    --card: #1a1c1f;
+    --border: #2a2d32;
+    --divider: #24262a;
+    --text: #f3f4f6;
+    --text-sub: #9ca3af;
+    --text-muted: #6b7280;
+    --accent: #f97316;
+    --accent-hover: #fb923c;
+    --accent-soft: rgba(249, 115, 22, 0.14);
+    --accent-ink: #fdba74;
+    --heart: #fb7185;
+    --heart-soft: rgba(251, 113, 133, 0.16);
+    --warn-soft: rgba(245, 158, 11, 0.14);
+    --warn-ink: #fcd34d;
+    --info-soft: rgba(59, 130, 246, 0.14);
+    --info-ink: #93c5fd;
+  }
+}
+
 @layer base {
   html,
   body {
+    background-color: var(--bg);
+    color: var(--text);
     overscroll-behavior-y: none;
     -webkit-tap-highlight-color: transparent;
     font-family:
@@ -86,182 +159,16 @@
   animation: heart-burst 760ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-/* ===== 오프닝(로딩/스플래시) 화면 — 실시간 회전 맛집 레이더 스캔 ===== */
-
-/* 가장자리 비네트 페이드: 지도 그리드가 중앙 레이더로 모이도록 어둡게 */
-.splash-vignette {
-  background: radial-gradient(
-    ellipse at 50% 44%,
-    rgba(11, 11, 13, 0) 24%,
-    rgba(11, 11, 13, 0.55) 56%,
-    rgba(11, 11, 13, 0.96) 82%,
-    #0b0b0d 96%
-  );
-}
-
-/* --- 레이더 본체 ---
-   본체 breathing·스윕 회전·펄스 파동·핀 점등·코어 pulse·타이틀 등장·점 바운스는 모두
-   SplashScreen.tsx의 requestAnimationFrame 루프가 매 프레임 직접 계산해 DOM style을 갱신합니다.
-   (CSS @keyframes·@media prefers-reduced-motion 미사용 → 어떤 Android WebView에서도 동작) */
-.splash-radar {
-  background: radial-gradient(
-    circle,
-    rgba(255, 107, 0, 0.1) 0%,
-    rgba(255, 107, 0, 0.04) 55%,
-    rgba(255, 107, 0, 0) 74%
-  );
-  box-shadow:
-    0 0 0 1px rgba(255, 107, 0, 0.08),
-    0 0 46px rgba(255, 107, 0, 0.22),
-    0 0 110px rgba(255, 107, 0, 0.12);
-  transform-origin: 50% 50%;
+/* ===== 오프닝 스플래시 — 담백한 미니멀 로딩 =====
+   회전은 SplashScreen.tsx의 requestAnimationFrame 루프가 매 프레임 transform을 직접 갱신합니다.
+   (CSS @keyframes·prefers-reduced-motion에 영향받지 않아 어떤 웹뷰에서도 일정하게 돕니다.) */
+.splash-spinner {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border-radius: 9999px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
   will-change: transform;
-}
-
-/* 동심원 가이드 링 3개 */
-.splash-radar-ring {
-  border: 1.5px solid rgba(255, 107, 0, 0.24);
-  pointer-events: none;
-}
-
-.splash-radar-ring-outer {
-  border-color: rgba(255, 107, 0, 0.3);
-  box-shadow:
-    0 0 18px rgba(255, 107, 0, 0.22),
-    inset 0 0 22px rgba(255, 107, 0, 0.1);
-}
-
-.splash-radar-ring-mid {
-  border-color: rgba(255, 107, 0, 0.24);
-}
-
-.splash-radar-ring-inner {
-  border-color: rgba(255, 107, 0, 0.18);
-}
-
-/* 십자 크로스헤어 */
-.splash-radar-cross-h {
-  background: linear-gradient(
-    90deg,
-    rgba(255, 107, 0, 0) 0%,
-    rgba(255, 107, 0, 0.22) 16%,
-    rgba(255, 107, 0, 0.22) 84%,
-    rgba(255, 107, 0, 0) 100%
-  );
-  pointer-events: none;
-}
-
-.splash-radar-cross-v {
-  background: linear-gradient(
-    180deg,
-    rgba(255, 107, 0, 0) 0%,
-    rgba(255, 107, 0, 0.22) 16%,
-    rgba(255, 107, 0, 0.22) 84%,
-    rgba(255, 107, 0, 0) 100%
-  );
-  pointer-events: none;
-}
-
-/* 바깥으로 퍼지는 동심원 펄스 파동 3개 (rAF가 scale/opacity를 매 프레임 갱신) */
-.splash-radar-wave {
-  border: 1.5px solid rgba(255, 150, 70, 0.8);
-  box-shadow: 0 0 14px rgba(255, 107, 0, 0.35);
-  transform-origin: 50% 50%;
-  pointer-events: none;
-  will-change: transform, opacity;
-}
-
-/* 360° 회전하는 오렌지 레이더 스윕 빔: 회전은 rAF 루프가 DOM style.transform을 직접 갱신 */
-.splash-radar-sweep {
-  transform-origin: 50% 50%;
-  pointer-events: none;
-  will-change: transform;
-}
-
-.splash-radar-beam-svg {
-  overflow: visible;
-  pointer-events: none;
-}
-
-/* 빔이 지나갈 때 톡톡 켜지는 맛집 핀: 외부 핑 링 + 밝은 코어 */
-.splash-radar-pin {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 26px;
-  height: 26px;
-  margin: -13px 0 0 -13px;
-  pointer-events: none;
-}
-
-/* 핀 외부 핑 링 · 코어: rAF가 매 프레임 transform/opacity를 직접 갱신 */
-.splash-radar-pin-ring {
-  position: absolute;
-  inset: 0;
-  border-radius: 9999px;
-  border: 1.5px solid rgba(255, 170, 90, 0.95);
-  transform-origin: 50% 50%;
-  will-change: transform, opacity;
-}
-
-.splash-radar-pin-core {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 9px;
-  height: 9px;
-  margin: -4.5px 0 0 -4.5px;
-  border-radius: 9999px;
-  background: radial-gradient(circle, #ffe3c4 0%, #ff9a3d 48%, #ff6b00 100%);
-  box-shadow:
-    0 0 10px rgba(255, 130, 30, 0.95),
-    0 0 22px rgba(255, 107, 0, 0.55);
-  transform-origin: 50% 50%;
-  will-change: transform, opacity;
-}
-
-/* 중앙 코어: 빛나는 오렌지 원형 글로우 배지 + 흰색 ? (rAF breathing pulse) */
-.splash-radar-core {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 46px;
-  height: 46px;
-  margin: -23px 0 0 -23px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 9999px;
-  background: radial-gradient(circle at 35% 30%, #ff9a3d 0%, #ff6b00 55%, #e85d00 100%);
-  box-shadow:
-    0 0 0 4px rgba(255, 107, 0, 0.16),
-    0 0 22px rgba(255, 107, 0, 0.85),
-    0 0 48px rgba(255, 107, 0, 0.45);
-  transform-origin: 50% 50%;
-  will-change: transform;
-}
-
-.splash-radar-core-q {
-  color: #ffffff;
-  font-size: 24px;
-  font-weight: 900;
-  line-height: 1;
-  transform: translateY(-0.5px);
-  text-shadow: 0 1px 3px rgba(120, 40, 0, 0.45);
-}
-
-/* --- 타이포그래피 등장 (rAF가 opacity/translateY를 매 프레임 갱신) --- */
-.splash-title,
-.splash-sub,
-.splash-brand {
-  will-change: transform, opacity;
-}
-
-/* 작은 오렌지 3점 바운스 로딩 표시 (rAF가 translateY/opacity를 매 프레임 갱신) */
-.splash-dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 9999px;
-  background: #ff6b00;
-  will-change: transform, opacity;
 }

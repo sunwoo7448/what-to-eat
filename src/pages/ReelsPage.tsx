@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ChevronDown,
+  Clapperboard,
   Clock,
   Dices,
   Heart,
@@ -103,14 +104,14 @@ export function ReelsPage({
 
   if (reelsRestaurants.length === 0) {
     return (
-      <main className="flex h-full flex-col items-center justify-center bg-slate-50 px-8 pb-24 text-center dark:bg-zinc-950">
-        <span className="text-4xl" aria-hidden="true">
-          🎬
-        </span>
-        <h2 className="mt-3 text-lg font-extrabold text-slate-900 dark:text-zinc-50">
+      <main className="flex h-full flex-col items-center justify-center bg-bg px-8 pb-24 text-center">
+        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-surface text-ink-muted">
+          <Clapperboard className="h-5 w-5" aria-hidden="true" />
+        </div>
+        <h2 className="mt-4 text-base font-bold text-ink">
           {currentRadiusOption?.label} ({currentRadiusOption?.distanceLabel}) 이내 식당이 없어요
         </h2>
-        <p className="mt-2 text-xs leading-relaxed text-slate-500 dark:text-zinc-400">
+        <p className="mt-1.5 text-xs leading-relaxed text-ink-sub">
           도보 반경을 넓히면 릴스로 주변 식당을 계속 둘러볼 수 있어요.
         </p>
         <div className="mt-5 flex gap-2">
@@ -118,7 +119,7 @@ export function ReelsPage({
             <button
               type="button"
               onClick={() => onChangeRadius(2000)}
-              className="rounded-full bg-orange-500 px-4 py-2.5 text-xs font-bold text-white"
+              className="rounded-full bg-accent px-4 py-2.5 text-xs font-bold text-white"
             >
               30분(2.0km)으로 넓히기
             </button>
@@ -129,9 +130,9 @@ export function ReelsPage({
   }
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-zinc-950">
+    <div className="relative h-full w-full overflow-hidden bg-black">
       <header className="pointer-events-none absolute top-0 right-0 left-0 z-20 mx-auto flex max-w-md items-center justify-between gap-2 px-4 pt-4 safe-pt">
-        <div className="pointer-events-auto flex items-center gap-1 rounded-full bg-black/45 p-1 backdrop-blur-md">
+        <div className="pointer-events-auto flex items-center gap-0.5 rounded-full bg-black/40 p-1 backdrop-blur-sm">
           {RADIUS_OPTIONS.map((option) => {
             const isSelected = radius === option.value;
             return (
@@ -140,8 +141,8 @@ export function ReelsPage({
                 type="button"
                 onClick={() => onChangeRadius(option.value)}
                 aria-pressed={isSelected}
-                className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
-                  isSelected ? 'bg-white text-zinc-900 shadow-xs' : 'text-white/85 hover:text-white'
+                className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+                  isSelected ? 'bg-white text-black' : 'text-white/80 hover:text-white'
                 }`}
               >
                 {option.label}
@@ -150,7 +151,7 @@ export function ReelsPage({
           })}
         </div>
 
-        <span className="rounded-full bg-black/45 px-3 py-1.5 text-[11px] font-bold text-white backdrop-blur-md">
+        <span className="rounded-full bg-black/40 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur-sm">
           {activeIndex + 1} / {reelsRestaurants.length}
         </span>
       </header>
@@ -171,7 +172,7 @@ export function ReelsPage({
             <section
               key={restaurant.id}
               onClick={() => handleCardTap(restaurant.id)}
-              className={`relative flex h-full w-full snap-start snap-always select-none flex-col justify-between overflow-hidden bg-gradient-to-br ${restaurant.gradientClass}`}
+              className="relative flex h-full w-full snap-start snap-always select-none flex-col justify-between overflow-hidden bg-black"
               aria-label={`${restaurant.name} 릴스 카드`}
             >
               {restaurant.imageUrl ? (
@@ -191,18 +192,18 @@ export function ReelsPage({
               )}
 
               <div
-                className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/55 via-black/20 to-black/85"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/50 via-black/10 to-black/80"
                 aria-hidden="true"
               />
 
               <div className="pointer-events-none flex flex-1 flex-col items-center justify-center px-8 pt-14 text-center">
                 {signatureMenu && (
-                  <p className="rounded-full bg-black/45 px-4 py-1.5 text-sm font-bold text-white/95 ring-1 ring-white/20 backdrop-blur-md">
+                  <p className="rounded-full bg-black/40 px-3.5 py-1.5 text-sm font-semibold text-white/95 backdrop-blur-sm">
                     {signatureMenu}
                   </p>
                 )}
                 {index === 0 && (
-                  <p className="mt-2.5 text-[11px] font-medium text-white/80 drop-shadow-xs">
+                  <p className="mt-2.5 text-[11px] font-medium text-white/75">
                     화면을 두 번 탭하면 KEEP에 저장돼요
                   </p>
                 )}
@@ -214,36 +215,33 @@ export function ReelsPage({
                   className="animate-heart-burst pointer-events-none absolute top-1/2 left-1/2 z-20"
                   aria-hidden="true"
                 >
-                  <Heart
-                    className="h-28 w-28 text-rose-500 drop-shadow-[0_10px_28px_rgba(244,63,94,0.65)]"
-                    fill="currentColor"
-                  />
+                  <Heart className="h-24 w-24 text-heart" fill="currentColor" />
                 </div>
               )}
 
               <div className="relative z-10 flex items-end justify-between gap-3 px-4 pb-24">
                 <div className="min-w-0 flex-1 text-white">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-semibold backdrop-blur-xs">
+                    <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold backdrop-blur-sm">
                       {restaurant.foodCategory}
                     </span>
-                    <span className="inline-flex items-center gap-0.5 rounded-full bg-black/35 px-2.5 py-0.5 text-[11px] font-semibold backdrop-blur-xs">
-                      <MapPin className="h-3 w-3 text-orange-300" />
+                    <span className="inline-flex items-center gap-0.5 rounded-full bg-black/30 px-2.5 py-0.5 text-[11px] font-semibold backdrop-blur-sm">
+                      <MapPin className="h-3 w-3 text-white/80" />
                       도보 {restaurant.walkMinutes}분 · {formatDistance(restaurant.distanceMeters)}
                     </span>
                   </div>
 
-                  <h2 className="mt-2 text-2xl font-extrabold leading-tight tracking-tight drop-shadow-xs">
+                  <h2 className="mt-2 text-[22px] leading-tight font-bold tracking-tight">
                     {restaurant.name}
                   </h2>
 
                   {(signatureMenu || restaurant.price !== null) && (
                     <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
                       {signatureMenu && (
-                        <span className="font-semibold text-white/95">{signatureMenu}</span>
+                        <span className="font-medium text-white/90">{signatureMenu}</span>
                       )}
                       {restaurant.price !== null && (
-                        <span className="rounded-md bg-white/20 px-1.5 py-0.5 text-[11px] font-bold">
+                        <span className="rounded-md bg-white/15 px-1.5 py-0.5 text-[11px] font-bold">
                           {restaurant.price.toLocaleString('ko-KR')}원
                         </span>
                       )}
@@ -251,29 +249,26 @@ export function ReelsPage({
                   )}
 
                   {openHours && (
-                    <p className="mt-1.5 inline-flex items-center gap-1 text-[11px] text-white/85">
+                    <p className="mt-1.5 inline-flex items-center gap-1 text-[11px] text-white/80">
                       <Clock className="h-3 w-3 shrink-0" />
                       <span>{openHours}</span>
                     </p>
                   )}
 
-                  <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-white/90">
+                  <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-white/85">
                     {restaurant.description}
                   </p>
 
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {restaurant.tags.slice(0, 3).map((tag) => (
-                      <span
-                        key={tag}
-                        className="text-[11px] font-semibold text-white/80"
-                      >
+                      <span key={tag} className="text-[11px] font-medium text-white/70">
                         #{tag}
                       </span>
                     ))}
                   </div>
 
                   {index < reelsRestaurants.length - 1 && (
-                    <div className="mt-3 inline-flex items-center gap-1 text-[10px] font-medium text-white/70">
+                    <div className="mt-3 inline-flex items-center gap-1 text-[10px] font-medium text-white/60">
                       <ChevronDown className="h-3 w-3" />
                       위로 쓸어 다음 식당 보기
                     </div>
@@ -281,7 +276,7 @@ export function ReelsPage({
                 </div>
 
                 <div
-                  className="flex shrink-0 flex-col items-center gap-3.5"
+                  className="flex shrink-0 flex-col items-center gap-3"
                   onClick={(event) => event.stopPropagation()}
                 >
                   <button
@@ -292,15 +287,15 @@ export function ReelsPage({
                     className="flex flex-col items-center gap-1 text-white"
                   >
                     <span
-                      className={`flex h-12 w-12 items-center justify-center rounded-full backdrop-blur-md transition active:scale-90 ${
+                      className={`flex h-11 w-11 items-center justify-center rounded-full backdrop-blur-sm transition active:scale-90 ${
                         isKept
-                          ? 'bg-rose-500 text-white shadow-lg shadow-rose-500/40'
-                          : 'bg-black/35 text-white ring-1 ring-white/25 hover:bg-black/50'
+                          ? 'bg-heart text-white'
+                          : 'bg-black/35 text-white ring-1 ring-white/20 hover:bg-black/50'
                       }`}
                     >
-                      <Heart className="h-6 w-6" fill={isKept ? 'currentColor' : 'none'} />
+                      <Heart className="h-5 w-5" fill={isKept ? 'currentColor' : 'none'} />
                     </span>
-                    <span className="text-[10px] font-bold drop-shadow-xs">
+                    <span className="text-[10px] font-semibold">
                       {isKept ? 'KEEP됨' : 'KEEP'}
                     </span>
                   </button>
@@ -311,10 +306,10 @@ export function ReelsPage({
                     aria-label={`${restaurant.name} 상세정보 보기`}
                     className="flex flex-col items-center gap-1 text-white"
                   >
-                    <span className="flex h-12 w-12 items-center justify-center rounded-full bg-black/35 text-white ring-1 ring-white/25 backdrop-blur-md transition active:scale-90 hover:bg-black/50">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-black/35 text-white ring-1 ring-white/20 backdrop-blur-sm transition active:scale-90 hover:bg-black/50">
                       <Info className="h-5 w-5" />
                     </span>
-                    <span className="text-[10px] font-bold drop-shadow-xs">상세정보</span>
+                    <span className="text-[10px] font-semibold">상세정보</span>
                   </button>
 
                   <a
@@ -324,10 +319,10 @@ export function ReelsPage({
                     aria-label={`${restaurant.name} 네이버 지도 길찾기`}
                     className="flex flex-col items-center gap-1 text-white"
                   >
-                    <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#03C75A] text-white shadow-md transition active:scale-90 hover:brightness-95">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#03C75A] text-white transition active:scale-90">
                       <Navigation className="h-5 w-5" />
                     </span>
-                    <span className="text-[10px] font-bold drop-shadow-xs">길찾기</span>
+                    <span className="text-[10px] font-semibold">길찾기</span>
                   </a>
 
                   <button
@@ -336,10 +331,10 @@ export function ReelsPage({
                     aria-label="룰렛 탭으로 이동"
                     className="flex flex-col items-center gap-1 text-white"
                   >
-                    <span className="flex h-12 w-12 items-center justify-center rounded-full bg-orange-500 text-white shadow-md transition active:scale-90 hover:bg-orange-400">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-accent text-white transition active:scale-90">
                       <Dices className="h-5 w-5" />
                     </span>
-                    <span className="text-[10px] font-bold drop-shadow-xs">룰렛</span>
+                    <span className="text-[10px] font-semibold">룰렛</span>
                   </button>
                 </div>
               </div>

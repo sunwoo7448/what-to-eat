@@ -334,8 +334,8 @@ export function App() {
   }, []);
 
   return (
-    <div className="min-h-dvh bg-slate-100 dark:bg-black">
-      <div className="relative mx-auto h-dvh w-full max-w-md overflow-hidden bg-slate-50 shadow-xl dark:bg-zinc-950 dark:shadow-none">
+    <div className="min-h-dvh bg-surface">
+      <div className="relative mx-auto h-dvh w-full max-w-md overflow-hidden bg-bg">
         {/* 페이저 뷰포트: 3개 탭 패널을 상시 마운트한 300% 슬라이드 트랙 */}
         <div
           ref={tabSwipe.viewportRef}
