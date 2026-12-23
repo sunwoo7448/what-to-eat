@@ -7,7 +7,15 @@ import { DEFAULT_CATEGORIES } from './data/restaurants';
 import { GamePage, type RouletteSource } from './pages/GamePage';
 import { HomePage } from './pages/HomePage';
 import { ReelsPage } from './pages/ReelsPage';
-import type { Category, LocationState, Restaurant, TabId, WalkRadius } from './types';
+import type {
+  Category,
+  LocationState,
+  PlaceSearchResult,
+  RecentLocation,
+  Restaurant,
+  TabId,
+  WalkRadius,
+} from './types';
 import { enrichRestaurantsWithDistance } from './utils/distance';
 import { fetchNearbyRestaurants, fetchRegionName } from './utils/api';
 import {
@@ -19,7 +27,7 @@ import {
   normalizeRegionLabel,
   resolveGpsFailure,
   resolveGpsSuccess,
-  resolveManualDefaultLocation,
+  resolveSearchedLocation,
 } from './utils/location';
 import {
   PAGER_TRANSITION_EASING,
@@ -28,16 +36,20 @@ import {
   buildTrackTransform,
 } from './utils/swipe';
 import {
+  addRecentLocation,
   createRestaurantSnapshot,
   loadCustomCategories,
   loadKeepIds,
   loadKeepSnapshots,
   loadLastKnownLocation,
+  loadRecentLocations,
   mergeKeptSnapshots,
+  removeRecentLocation,
   saveCustomCategories,
   saveKeepIds,
   saveKeepSnapshots,
   saveLastKnownLocation,
+  saveRecentLocations,
   type KeepSnapshots,
 } from './utils/storage';
 
@@ -65,6 +77,13 @@ export function App() {
     loadCustomCategories(),
   );
   const [location, setLocation] = useState<LocationState>(INITIAL_LOCATING_LOCATION);
+  const [recentLocations, setRecentLocations] = useState<RecentLocation[]>(() =>
+    loadRecentLocations(),
+  );
+  const locationRef = useRef(location);
+  useEffect(() => {
+    locationRef.current = location;
+  }, [location]);
   const [showLocationModal, setShowLocationModal] = useState<boolean>(false);
   const [selectedRestaurantId, setSelectedRestaurantId] = useState<string | null>(null);
   const [gameDefaultSource, setGameDefaultSource] = useState<RouletteSource>('balance');
@@ -153,15 +172,46 @@ export function App() {
     );
   }, [applyGpsFailure]);
 
-  /** LocationModal에서 수동으로 의정부역 기준을 고른 경우(세션 중 유지) */
-  const useDefaultLocation = useCallback(() => {
+  /**
+   * LocationModal에서 검색 결과(역·동네·주소)를 고른 경우:
+   * - 그 좌표를 앱 기준 위치로 전환(source: 'manual', 라벨: 선택한 장소명, 세션 중 유지)
+   * - 최근 검색 위치(`what_to_eat_recent_locations_v1`)에 저장하고 모달을 닫습니다.
+   * - 홈·릴스·밸런스·룰렛이 모두 새 위치 기준으로 다시 계산됩니다.
+   */
+  const handleSelectPlace = useCallback((place: PlaceSearchResult) => {
     regionLookupSeqRef.current += 1;
+    const currentCoords = locationRef.current.coords;
+    const isSameCoords =
+      Math.abs(currentCoords.lat - place.coords.lat) < 1e-6 &&
+      Math.abs(currentCoords.lng - place.coords.lng) < 1e-6;
+    if (!isSameCoords) {
+      // 새 위치 기준으로 주변 맛집을 다시 불러오는 동안 로딩 상태를 보여 줍니다.
+      setHasLoadedRestaurants(false);
+    }
     setLocation((prev) => ({
       ...prev,
-      ...resolveManualDefaultLocation(),
+      ...resolveSearchedLocation(place),
       isLoading: false,
     }));
+    setRecentLocations((prev) => {
+      const next = addRecentLocation(prev, place);
+      saveRecentLocations(next);
+      return next;
+    });
     setShowLocationModal(false);
+  }, []);
+
+  const handleRemoveRecentLocation = useCallback((id: string) => {
+    setRecentLocations((prev) => {
+      const next = removeRecentLocation(prev, id);
+      saveRecentLocations(next);
+      return next;
+    });
+  }, []);
+
+  const handleClearRecentLocations = useCallback(() => {
+    setRecentLocations([]);
+    saveRecentLocations([]);
   }, []);
 
   // 앱 최초 마운트 시 의정부역으로 먼저 불러오지 않고, 무조건 현재 위치(GPS)부터 측정합니다.
@@ -380,8 +430,12 @@ export function App() {
           isOpen={showLocationModal}
           isLoading={location.isLoading}
           currentLabel={location.status === 'idle' ? null : location.label}
+          errorMessage={location.errorMessage}
+          recentLocations={recentLocations}
           onUseCurrentLocation={requestCurrentLocation}
-          onUseDefaultStation={useDefaultLocation}
+          onSelectPlace={handleSelectPlace}
+          onRemoveRecentLocation={handleRemoveRecentLocation}
+          onClearRecentLocations={handleClearRecentLocations}
           onClose={() => setShowLocationModal(false)}
         />
       </div>

@@ -11,7 +11,7 @@ export const DEFAULT_LOCATION_LABEL = '의정부역 기준';
 /** 최근에 저장된 위치로 대신 보여 줄 때의 은은한 안내 */
 export const LAST_KNOWN_NOTICE = '최근 위치 기준 · 위치 변경 가능';
 /** GPS 실패 + 저장된 위치 없음일 때의 안내 */
-export const DEFAULT_FALLBACK_NOTICE = '현재 위치를 가져오지 못해 기본 위치(의정부역)로 보여 드려요';
+export const DEFAULT_FALLBACK_NOTICE = '현재 위치를 가져오지 못했어요. 역이나 동네를 검색해 보세요';
 /** 최초 위치 확인 중 표시 문구 */
 export const LOCATING_LABEL = '현재 위치를 찾는 중...';
 
@@ -190,13 +190,20 @@ export function resolveGpsFailure(lastKnown: LastKnownLocation | null): Resolved
   };
 }
 
-/** 사용자가 LocationModal에서 직접 의정부역 기준을 고른 경우(세션 중 유지) */
-export function resolveManualDefaultLocation(): ResolvedLocation {
+/**
+ * 사용자가 위치 설정 모달에서 검색 결과(역·동네·주소)를 골랐을 때(세션 중 유지).
+ * 좌표는 선택한 장소 기준으로 바꾸고, 라벨은 선택한 장소명(예: 창동역), source는 'manual'입니다.
+ * 저장된 최근 GPS 위치(lastKnownLocation)는 건드리지 않습니다.
+ */
+export function resolveSearchedLocation(place: {
+  name: string;
+  coords: Coordinates;
+}): ResolvedLocation {
   return {
-    coords: { ...UIJEONGBU_STATION_COORDS },
+    coords: { lat: place.coords.lat, lng: place.coords.lng },
     status: 'fallback',
     source: 'manual',
-    label: DEFAULT_LOCATION_LABEL,
+    label: normalizeRegionLabel(place.name) ?? DEFAULT_LOCATION_LABEL,
     errorMessage: null,
     notice: null,
   };

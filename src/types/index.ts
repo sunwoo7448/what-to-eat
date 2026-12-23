@@ -7,9 +7,26 @@ export interface Coordinates {
   lng: number;
 }
 
+/** 카카오 로컬 키워드·주소 검색으로 찾은 위치 검색 결과 1건 */
+export interface PlaceSearchResult {
+  id: string;
+  /** 장소명(예: 창동역) 또는 주소 검색 보조 결과의 도로명/지번 주소 */
+  name: string;
+  /** 도로명 주소 우선, 없으면 지번 주소 */
+  address: string;
+  coords: Coordinates;
+  /** 카카오 카테고리 그룹명(예: 지하철역·음식점), 주소 검색 결과는 빈 문자열 */
+  category: string;
+}
+
+/** 최근 검색한 위치(최신순, 최대 5개) */
+export interface RecentLocation extends PlaceSearchResult {
+  savedAt: number;
+}
+
 export type LocationStatus = 'idle' | 'granted' | 'fallback';
 
-/** 위치 기준의 출처 — locating(확인 중) · gps(현재 위치) · lastKnown(최근 위치) · default(기본 의정부역) · manual(사용자가 직접 선택) */
+/** 위치 기준의 출처 — locating(확인 중) · gps(현재 위치) · lastKnown(최근 위치) · default(기본 의정부역 안전 fallback) · manual(검색 결과에서 직접 선택) */
 export type LocationSource = 'locating' | 'gps' | 'lastKnown' | 'default' | 'manual';
 
 export interface LocationState {
