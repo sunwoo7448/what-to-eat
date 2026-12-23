@@ -11,7 +11,7 @@ import {
 import type { RestaurantWithDistance } from '../types';
 import { formatDistance } from '../utils/distance';
 import { buildGoogleSearchUrl, buildNaverMapUrl } from '../utils/externalLinks';
-import { FoodPhoto } from './FoodPhoto';
+import { AiPhotoBadge, AI_PHOTO_DISCLOSURE, FoodPhoto } from './FoodPhoto';
 
 interface DetailSheetProps {
   restaurant: RestaurantWithDistance | null;
@@ -67,6 +67,7 @@ export function DetailSheet({ restaurant, isKept, onClose, onToggleKeep }: Detai
               className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/70 via-black/35 to-black/25"
               aria-hidden="true"
             />
+            <AiPhotoBadge variant="detail" className="absolute right-2 bottom-2 z-10" />
             <div className="relative z-10 flex min-w-0 items-center gap-3.5">
               <div className="min-w-0">
                 <p className="text-xs font-medium text-white/80">{restaurant.foodCategory}</p>
@@ -146,6 +147,10 @@ export function DetailSheet({ restaurant, isKept, onClose, onToggleKeep }: Detai
                 : '대표 메뉴·가격·영업시간은 네이버 지도·구글에서 확인할 수 있어요.'}
             </p>
           )}
+
+          <p className="mt-2.5 px-1 text-center text-[11px] leading-relaxed text-ink-muted">
+            {AI_PHOTO_DISCLOSURE}
+          </p>
 
           <div className="mt-4 grid grid-cols-1 gap-2">
             <button

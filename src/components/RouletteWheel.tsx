@@ -4,7 +4,7 @@ import type { RestaurantWithDistance } from '../types';
 import { formatDistance } from '../utils/distance';
 import { buildNaverMapUrl } from '../utils/externalLinks';
 import { getFoodPhotoForRestaurant } from '../utils/foodPhoto';
-import { FoodPhoto } from './FoodPhoto';
+import { AI_PHOTO_BADGE_SHORT, FoodPhoto } from './FoodPhoto';
 
 interface RouletteWheelProps {
   restaurants: RestaurantWithDistance[];
@@ -267,11 +267,16 @@ export function RouletteWheel({
           </div>
 
           <div className="mt-3 flex items-center gap-3.5">
-            <FoodPhoto
-              restaurant={winner}
-              loading="eager"
-              className="h-16 w-16 shrink-0 rounded-xl object-cover"
-            />
+            <div className="flex shrink-0 flex-col items-center gap-1">
+              <FoodPhoto
+                restaurant={winner}
+                loading="eager"
+                className="h-16 w-16 shrink-0 rounded-xl object-cover"
+              />
+              <span className="rounded-full bg-surface px-1.5 py-0.5 text-[9px] font-medium whitespace-nowrap text-ink-muted">
+                {AI_PHOTO_BADGE_SHORT}
+              </span>
+            </div>
             <div className="min-w-0 flex-1">
               <p className="text-[11px] font-medium text-ink-muted">{winner.foodCategory}</p>
               <h3 className="truncate text-lg font-bold text-ink">{winner.name}</h3>
