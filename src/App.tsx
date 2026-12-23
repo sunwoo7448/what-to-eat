@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTabSwipe } from './hooks/useTabSwipe';
 import { BottomNav } from './components/BottomNav';
 import { DetailSheet } from './components/DetailSheet';
+import { SplashScreen } from './components/SplashScreen';
 import { LocationModal } from './components/LocationModal';
 import { DEFAULT_CATEGORIES } from './data/restaurants';
 import { GamePage, type RouletteSource } from './pages/GamePage';
@@ -89,6 +90,11 @@ export function App() {
   const [gameDefaultSource, setGameDefaultSource] = useState<RouletteSource>('balance');
   const [isRouletteSpinning, setIsRouletteSpinning] = useState(false);
   const [homeOverlayOpen, setHomeOverlayOpen] = useState(false);
+  // 앱 최초 마운트 1회만 보여 주는 오프닝 스플래시(탭 전환·위치 검색으로는 다시 뜨지 않음).
+  const [isSplashDone, setIsSplashDone] = useState(false);
+  const handleSplashFinished = useCallback(() => setIsSplashDone(true), []);
+  // GPS 확인과 첫 주변(식당) 로드가 모두 끝나면 스플래시가 최소 노출 뒤 퇴장합니다.
+  const isInitialLoadReady = location.status !== 'idle' && hasLoadedRestaurants;
 
   const handleChangeTab = useCallback((tab: TabId) => {
     if (tab === 'game') {
@@ -443,6 +449,11 @@ export function App() {
           onClose={() => setShowLocationModal(false)}
         />
       </div>
+
+      {/* 오프닝 스플래시: 최초 마운트에서만 렌더되고, 320ms 퇴장 전환 뒤 DOM에서 완전히 언마운트됩니다. */}
+      {!isSplashDone && (
+        <SplashScreen ready={isInitialLoadReady} onFinished={handleSplashFinished} />
+      )}
     </div>
   );
 }
