@@ -16,13 +16,20 @@ interface FoodPhotoProps
  * - 레이아웃 클래스(`className`)는 호출한 컴포넌트가 그대로 지정합니다.
  * - 이미지 로드 실패 시 `./food/default.jpg`로 1회 안전하게 대체합니다.
  */
-export function FoodPhoto({ restaurant, alt, loading = 'lazy', ...imgProps }: FoodPhotoProps) {
+export function FoodPhoto({
+  restaurant,
+  alt,
+  loading = 'lazy',
+  decoding = 'async',
+  ...imgProps
+}: FoodPhotoProps) {
   return (
     <img
       {...imgProps}
       src={getFoodPhotoForRestaurant(restaurant)}
       alt={alt ?? restaurant.name}
       loading={loading}
+      decoding={decoding}
       onError={(event) => {
         const img = event.currentTarget;
         if (img.dataset.foodPhotoFallback === 'true') return;

@@ -178,6 +178,8 @@ export function ReelsPage({
                 <img
                   src={restaurant.imageUrl}
                   alt={restaurant.name}
+                  loading={index === 0 ? 'eager' : 'lazy'}
+                  decoding="async"
                   className="pointer-events-none absolute inset-0 h-full w-full object-cover"
                 />
               ) : (

@@ -29,6 +29,8 @@ export interface TabSwipeController {
   trackRef: RefObject<HTMLDivElement | null>;
   /** 가로 드래그(페이저 이동)가 진행 중인지 */
   isDragging: boolean;
+  /** 전환 스냅 애니메이션(또는 탭 클릭 슬라이드)이 진행 중인지 — 이 동안에만 GPU will-change를 켭니다 */
+  isTransitioning: boolean;
   /** 마지막으로 놓은 순간의 저항 반영 오프셋(px) — 놓은 뒤 320ms 후 0으로 초기화 */
   dragOffsetPx: number;
 }
@@ -93,6 +95,7 @@ export function useTabSwipe({
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [isTransitioning, setIsTransitioning] = useState(false);
   const [dragOffsetPx, setDragOffsetPx] = useState(0);
 
   const stateRef = useRef({ activeTab, onChangeTab, modalOpen, rouletteSpinning });
@@ -101,6 +104,24 @@ export function useTabSwipe({
   const gestureRef = useRef<GestureRecord | null>(null);
   const draggingRef = useRef(false);
   const resetTimerRef = useRef<number | null>(null);
+  const transitionTimerRef = useRef<number | null>(null);
+  const didMountRef = useRef(false);
+
+  /**
+   * 전환 애니메이션(PAGER_TRANSITION_MS)이 끝날 때까지 `isTransitioning`을 켜 둡니다.
+   * App은 이 값이 true이거나 드래그 중일 때만 트랙에 `will-change: transform`을 적용해
+   * 평상시(세로 스크롤 중)에는 GPU 합성 레이어를 해제합니다.
+   */
+  const beginTransitionWindow = useCallback(() => {
+    setIsTransitioning(true);
+    if (transitionTimerRef.current !== null) {
+      window.clearTimeout(transitionTimerRef.current);
+    }
+    transitionTimerRef.current = window.setTimeout(() => {
+      transitionTimerRef.current = null;
+      setIsTransitioning(false);
+    }, PAGER_TRANSITION_MS + 40);
+  }, []);
 
   const applyTrackOffset = useCallback((index: number, offsetPx: number) => {
     const track = trackRef.current;
@@ -116,18 +137,22 @@ export function useTabSwipe({
     track.style.transform = buildTrackTransform(index, TAB_ORDER.length, 0);
   }, []);
 
-  const resetDragState = useCallback((offsetPx: number) => {
-    draggingRef.current = false;
-    setIsDragging(false);
-    setDragOffsetPx(offsetPx);
-    if (resetTimerRef.current !== null) {
-      window.clearTimeout(resetTimerRef.current);
-    }
-    resetTimerRef.current = window.setTimeout(() => {
-      resetTimerRef.current = null;
-      setDragOffsetPx(0);
-    }, PAGER_TRANSITION_MS + 40);
-  }, []);
+  const resetDragState = useCallback(
+    (offsetPx: number) => {
+      draggingRef.current = false;
+      setIsDragging(false);
+      setDragOffsetPx(offsetPx);
+      beginTransitionWindow();
+      if (resetTimerRef.current !== null) {
+        window.clearTimeout(resetTimerRef.current);
+      }
+      resetTimerRef.current = window.setTimeout(() => {
+        resetTimerRef.current = null;
+        setDragOffsetPx(0);
+      }, PAGER_TRANSITION_MS + 40);
+    },
+    [beginTransitionWindow],
+  );
 
   useEffect(() => {
     const node = viewportRef.current;
@@ -286,14 +311,28 @@ export function useTabSwipe({
     };
   }, [applyTrackOffset, resetDragState, snapTrackTo]);
 
+  // 하단 탭바 클릭처럼 훅 밖에서 activeTab이 바뀐 경우에도 슬라이드 애니메이션 시간 동안
+  // will-change: transform을 켜 둡니다(첫 마운트는 제외).
+  useEffect(() => {
+    if (!didMountRef.current) {
+      didMountRef.current = true;
+      return;
+    }
+    beginTransitionWindow();
+  }, [activeTab, beginTransitionWindow]);
+
   useEffect(() => {
     return () => {
       if (resetTimerRef.current !== null) {
         window.clearTimeout(resetTimerRef.current);
         resetTimerRef.current = null;
       }
+      if (transitionTimerRef.current !== null) {
+        window.clearTimeout(transitionTimerRef.current);
+        transitionTimerRef.current = null;
+      }
     };
   }, []);
 
-  return { viewportRef, trackRef, isDragging, dragOffsetPx };
+  return { viewportRef, trackRef, isDragging, isTransitioning, dragOffsetPx };
 }

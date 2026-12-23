@@ -33,6 +33,8 @@ export function RestaurantCard({
     >
       <FoodPhoto
         restaurant={restaurant}
+        loading="lazy"
+        decoding="async"
         className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-inner"
       />
 
