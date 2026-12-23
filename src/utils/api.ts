@@ -7,6 +7,7 @@ import type {
   StapleType,
   WalkRadius,
 } from '../types';
+import { calculateDistanceMeters } from './distance';
 import { parseRegionNameFromCoord2RegionCode } from './location';
 
 export interface FetchRestaurantsParams {
@@ -27,7 +28,18 @@ const KAKAO_ADDRESS_SEARCH_URL = 'https://dapi.kakao.com/v2/local/search/address
 const KAKAO_REGION_CODE_URL = 'https://dapi.kakao.com/v2/local/geo/coord2regioncode.json';
 const KAKAO_CATEGORY_GROUP_CODE = 'FD6';
 const KAKAO_MAX_PAGES = 3;
+const KAKAO_RING_MAX_PAGES = 2;
 const KAKAO_PAGE_SIZE = 15;
+/** 다중 포인트 검색 시 동시에 호출하는 포인트 수(한 배치 = 3개 포인트, 배치끼리는 순차 실행) */
+export const SEARCH_POINT_BATCH_SIZE = 3;
+/** 위도 1도당 거리(m). 경도는 위도에 따라 `111320 * cos(lat)`로 보정합니다. */
+const METERS_PER_LAT_DEGREE = 111320;
+/** 20분(1.4km) 링 포인트: 중심에서 750m 떨어진 동·서·남·북 4점, 각 반경 750m */
+const RING_OFFSET_1400 = 750;
+const RING_SEARCH_RADIUS_1400 = 750;
+/** 30분(2.0km) 링 포인트: 중심에서 1150m 떨어진 8방 8점, 각 반경 900m */
+const RING_OFFSET_2000 = 1150;
+const RING_SEARCH_RADIUS_2000 = 900;
 const KAKAO_TIMEOUT_MS = 8000;
 const KAKAO_CACHE_TTL_MS = 5 * 60 * 1000;
 const KAKAO_PLACE_SEARCH_SIZE = 8;
@@ -386,14 +398,15 @@ function toHttpErrorReason(status: number): string {
 
 async function fetchKakaoCategoryPage(
   apiKey: string,
-  params: FetchRestaurantsParams,
+  center: Coordinates,
+  radius: number,
   page: number,
 ): Promise<KakaoCategoryResponse> {
   const searchParams = new URLSearchParams({
     category_group_code: KAKAO_CATEGORY_GROUP_CODE,
-    x: String(params.origin.lng),
-    y: String(params.origin.lat),
-    radius: String(params.radius),
+    x: String(center.lng),
+    y: String(center.lat),
+    radius: String(radius),
     size: String(KAKAO_PAGE_SIZE),
     page: String(page),
     sort: 'distance',
@@ -433,6 +446,144 @@ async function fetchKakaoCategoryPage(
   } finally {
     clearTimeout(timeoutId);
   }
+}
+
+/** 링/다중 포인트 검색 1개 지점 */
+export interface SearchPoint {
+  /** 지점 구분 키: center · n · ne · e · se · s · sw · w · nw */
+  key: string;
+  lat: number;
+  lng: number;
+  /** 이 지점에서 카카오 반경 검색에 넘기는 반경(m) */
+  searchRadius: number;
+  /** 이 지점에서 조회할 최대 페이지 수 */
+  maxPages: number;
+}
+
+interface CompassDirection {
+  key: string;
+  /** 북쪽 0° 기준 시계 방향 각도(도) */
+  angleDeg: number;
+}
+
+const FOUR_DIRECTIONS: CompassDirection[] = [
+  { key: 'n', angleDeg: 0 },
+  { key: 'e', angleDeg: 90 },
+  { key: 's', angleDeg: 180 },
+  { key: 'w', angleDeg: 270 },
+];
+
+const EIGHT_DIRECTIONS: CompassDirection[] = [
+  { key: 'n', angleDeg: 0 },
+  { key: 'ne', angleDeg: 45 },
+  { key: 'e', angleDeg: 90 },
+  { key: 'se', angleDeg: 135 },
+  { key: 's', angleDeg: 180 },
+  { key: 'sw', angleDeg: 225 },
+  { key: 'w', angleDeg: 270 },
+  { key: 'nw', angleDeg: 315 },
+];
+
+/**
+ * 중심 좌표에서 북쪽(위도)으로 `northMeters`, 동쪽(경도)으로 `eastMeters` 이동한 좌표.
+ * - 위도 1m ≈ 1 / 111320도
+ * - 경도 1m ≈ 1 / (111320 * cos(lat * π / 180))도
+ */
+export function offsetCoordinatesMeters(
+  origin: Coordinates,
+  northMeters: number,
+  eastMeters: number,
+): Coordinates {
+  const latDelta = northMeters / METERS_PER_LAT_DEGREE;
+  const cosLat = Math.cos((origin.lat * Math.PI) / 180);
+  const metersPerLngDegree = METERS_PER_LAT_DEGREE * Math.max(Math.abs(cosLat), 1e-6);
+  const lngDelta = eastMeters / metersPerLngDegree;
+  return { lat: origin.lat + latDelta, lng: origin.lng + lngDelta };
+}
+
+function buildRingPoint(
+  origin: Coordinates,
+  direction: CompassDirection,
+  offsetMeters: number,
+  searchRadius: number,
+): SearchPoint {
+  const radians = (direction.angleDeg * Math.PI) / 180;
+  const northMeters = offsetMeters * Math.cos(radians);
+  const eastMeters = offsetMeters * Math.sin(radians);
+  const coords = offsetCoordinatesMeters(origin, northMeters, eastMeters);
+  return {
+    key: direction.key,
+    lat: coords.lat,
+    lng: coords.lng,
+    searchRadius,
+    maxPages: KAKAO_RING_MAX_PAGES,
+  };
+}
+
+/**
+ * 도보 반경별로 조회할 카카오 FD6 반경 검색 포인트를 만듭니다.
+ * 카카오 카테고리 검색은 한 지점에서 최대 45건(15건 × 3페이지)까지만 돌려주므로,
+ * 큰 반경에서는 중심 1점만으로는 주변 가게가 45건에서 잘립니다. 링(ring) 포인트를 더해
+ * 서로 다른 영역의 결과를 합치고, 마지막에 중심 기준 반경 필터로 경계 밖을 걸러 냅니다.
+ * - 10분(700m): 중심 1점(searchRadius 700, maxPages 3) → 최대 45곳
+ * - 20분(1400m): 중심(searchRadius 1400, maxPages 3) + 동·서·남·북 4점
+ *   (중심에서 750m, searchRadius 750, maxPages 2) → 총 5점
+ * - 30분(2000m): 중심(searchRadius 2000, maxPages 3) + 8방(북·북동·동·남동·남·남서·서·북서) 8점
+ *   (중심에서 1150m, searchRadius 900, maxPages 2) → 총 9점
+ * 순수 함수로 동작하며(같은 입력 → 같은 결과) 좌표·반경만 계산합니다.
+ */
+export function buildSearchPoints(origin: Coordinates, radius: WalkRadius): SearchPoint[] {
+  const center: SearchPoint = {
+    key: 'center',
+    lat: origin.lat,
+    lng: origin.lng,
+    searchRadius: radius,
+    maxPages: KAKAO_MAX_PAGES,
+  };
+
+  if (radius === 1400) {
+    return [
+      center,
+      ...FOUR_DIRECTIONS.map((direction) =>
+        buildRingPoint(origin, direction, RING_OFFSET_1400, RING_SEARCH_RADIUS_1400),
+      ),
+    ];
+  }
+
+  if (radius === 2000) {
+    return [
+      center,
+      ...EIGHT_DIRECTIONS.map((direction) =>
+        buildRingPoint(origin, direction, RING_OFFSET_2000, RING_SEARCH_RADIUS_2000),
+      ),
+    ];
+  }
+
+  // 10분(700m) 등: 중심 1점만 조회
+  return [center];
+}
+
+/** 한 포인트에서 최대 maxPages까지 이어서 조회해 문서를 모읍니다. */
+async function fetchKakaoCategoryPoint(
+  apiKey: string,
+  point: SearchPoint,
+): Promise<KakaoCategoryDocument[]> {
+  const documents: KakaoCategoryDocument[] = [];
+  for (let page = 1; page <= point.maxPages; page += 1) {
+    const data = await fetchKakaoCategoryPage(
+      apiKey,
+      { lat: point.lat, lng: point.lng },
+      point.searchRadius,
+      page,
+    );
+    for (const doc of data.documents) {
+      documents.push(doc);
+    }
+    if (data.meta?.is_end === true || data.documents.length === 0) {
+      break;
+    }
+  }
+  return documents;
 }
 
 interface KakaoKeywordDocument {
@@ -661,7 +812,13 @@ export async function fetchRegionName(coords: Coordinates): Promise<string | nul
  * 주변 음식점을 불러옵니다.
  * - VITE_KAKAO_REST_API_KEY가 비어 있거나 예시 값(`your_kakao_rest_api_key_here` 등)이면
  *   즉시 샘플 데이터(source: 'sample')를 반환합니다.
- * - 키가 있으면 카카오 로컬 카테고리 검색(FD6)을 최대 3페이지(45건)까지 호출합니다.
+ * - 키가 있으면 카카오 로컬 카테고리 검색(FD6)을 반경별 다중 포인트로 호출합니다.
+ *   - 10분(700m): 중심 1점 (최대 3페이지)
+ *   - 20분(1400m): 중심 + 동·서·남·북 4점 = 5점
+ *   - 30분(2000m): 중심 + 8방 8점 = 9점
+ *   - 포인트 3개씩 배치로 동시 요청 수를 제한하고 `Promise.allSettled`로 조회해
+ *     일부 포인트가 실패해도 나머지 성공 결과를 그대로 사용합니다(모든 포인트 실패 시에만 샘플 대체).
+ *   - `id` 기준 중복 제거 → 중심 기준 하버사인 거리 `radius` 이하만 통과 → 가까운 순 정렬.
  * - 같은 좌표(소수점 3자리 반올림) + 반경은 5분 동안 메모리 캐시합니다.
  * - 오류(네트워크·HTTP·401·429·시간 초과) 시 샘플 데이터로 대체하고 fallbackReason을 돌려줍니다.
  * - 보안: fallbackReason에는 고정 사유 문자열만 담으며 API 키·Authorization 헤더는 절대 포함하지 않습니다.
@@ -689,16 +846,59 @@ export async function fetchNearbyRestaurants(
   }
 
   try {
-    const restaurants: Restaurant[] = [];
-    for (let page = 1; page <= KAKAO_MAX_PAGES; page += 1) {
-      const data = await fetchKakaoCategoryPage(apiKey, params, page);
-      for (const doc of data.documents) {
-        restaurants.push(mapKakaoDocumentToRestaurant(doc));
-      }
-      if (data.meta?.is_end === true || data.documents.length === 0) {
-        break;
+    const points = buildSearchPoints(params.origin, params.radius);
+    const collectedDocuments: KakaoCategoryDocument[] = [];
+    let succeededPoints = 0;
+    let firstFailureReason: string | null = null;
+
+    // 동시 요청 수 제한: 포인트 3개씩 배치로 묶어 배치끼리는 순차 실행하고,
+    // 배치 안에서는 Promise.allSettled로 병렬 조회합니다. 일부 포인트가 실패해도
+    // 나머지 성공 결과는 그대로 사용합니다.
+    for (let start = 0; start < points.length; start += SEARCH_POINT_BATCH_SIZE) {
+      const batch = points.slice(start, start + SEARCH_POINT_BATCH_SIZE);
+      const settled = await Promise.allSettled(
+        batch.map((point) => fetchKakaoCategoryPoint(apiKey, point)),
+      );
+      for (const result of settled) {
+        if (result.status === 'fulfilled') {
+          succeededPoints += 1;
+          collectedDocuments.push(...result.value);
+        } else if (firstFailureReason === null) {
+          const reason: unknown = result.reason;
+          firstFailureReason = reason instanceof KakaoApiError ? reason.reason : '네트워크 오류';
+        }
       }
     }
+
+    // 모든 포인트가 실패한 경우에만 기존 fallback(샘플 데이터)으로 대체합니다.
+    if (succeededPoints === 0) {
+      throw new KakaoApiError(firstFailureReason ?? '네트워크 오류');
+    }
+
+    // id 기준 중복 제거 (링 포인트끼리 같은 가게가 겹쳐 내려올 수 있음)
+    const uniqueById = new Map<string, Restaurant>();
+    for (const doc of collectedDocuments) {
+      const restaurant = mapKakaoDocumentToRestaurant(doc);
+      if (!uniqueById.has(restaurant.id)) {
+        uniqueById.set(restaurant.id, restaurant);
+      }
+    }
+
+    // 중심 origin에서 실제 하버사인 거리가 radius 이하인 가게만 통과시켜
+    // 링 포인트가 건져 온 경계 밖 식당이 섞이지 않게 차단하고, 가까운 순으로 정렬합니다.
+    const restaurants = Array.from(uniqueById.values())
+      .map((restaurant) => ({
+        restaurant,
+        distanceMeters: calculateDistanceMeters(params.origin, {
+          lat: restaurant.lat,
+          lng: restaurant.lng,
+        }),
+      }))
+      .filter(
+        ({ distanceMeters }) => Number.isFinite(distanceMeters) && distanceMeters <= params.radius,
+      )
+      .sort((a, b) => a.distanceMeters - b.distanceMeters)
+      .map(({ restaurant }) => restaurant);
 
     kakaoCache.set(cacheKey, {
       expiresAt: Date.now() + KAKAO_CACHE_TTL_MS,
