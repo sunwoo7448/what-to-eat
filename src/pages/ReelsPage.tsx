@@ -12,7 +12,7 @@ import {
 import type { RestaurantWithDistance, WalkRadius } from '../types';
 import { RADIUS_OPTIONS, formatDistance } from '../utils/distance';
 import { buildNaverMapUrl } from '../utils/externalLinks';
-import { FoodPhoto } from '../components/FoodPhoto';
+import { AiPhotoBadge, FoodPhoto } from '../components/FoodPhoto';
 
 interface ReelsPageProps {
   restaurants: RestaurantWithDistance[];
@@ -195,6 +195,7 @@ export function ReelsPage({
                 className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/50 via-black/10 to-black/80"
                 aria-hidden="true"
               />
+              <AiPhotoBadge variant="reels" className="absolute top-16 right-4 z-20" />
 
               <div className="pointer-events-none flex flex-1 flex-col items-center justify-center px-8 pt-14 text-center">
                 {signatureMenu && (

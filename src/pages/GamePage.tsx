@@ -11,7 +11,7 @@ import {
   RotateCcw,
   UtensilsCrossed,
 } from 'lucide-react';
-import { FoodPhoto } from '../components/FoodPhoto';
+import { AiPhotoBadge, AI_PHOTO_BADGE_SHORT, FoodPhoto } from '../components/FoodPhoto';
 import { RouletteWheel } from '../components/RouletteWheel';
 import type { PriceTier, RestaurantWithDistance, WalkRadius } from '../types';
 import { RADIUS_OPTIONS, formatDistance } from '../utils/distance';
@@ -576,6 +576,7 @@ function FrameTileCard({ label, count, photoKey, selected, onClick }: FrameTileC
         className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/5"
         aria-hidden="true"
       />
+      <AiPhotoBadge className="absolute top-1.5 right-1.5 z-10" />
       <div className="relative z-10 p-2.5 text-white">
         <p className="text-sm leading-tight font-bold">{label}</p>
         <p className="mt-0.5 text-[11px] leading-none font-semibold text-white/80">{count}곳</p>
@@ -603,6 +604,7 @@ function VsImageCard({ label, count, photoKey, onClick }: VsImageCardProps) {
         className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent"
         aria-hidden="true"
       />
+      <AiPhotoBadge className="absolute top-1.5 right-1.5 z-10" />
       <div className="relative z-10 p-3 text-white">
         <p className="text-base leading-tight font-bold">{label}</p>
         <p className="mt-1 inline-flex rounded-full bg-white/20 px-2 py-0.5 text-[11px] leading-none font-semibold backdrop-blur-sm">
@@ -633,6 +635,7 @@ function PriceChoiceCard({ title, subtitle, count, photoKey, onClick }: PriceCho
         className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/10"
         aria-hidden="true"
       />
+      <AiPhotoBadge className="absolute top-1.5 right-1.5 z-10" />
       <div className="relative z-10 p-3 text-white">
         <p className="text-[11px] font-semibold text-white/80">{count}곳</p>
         <p className="mt-0.5 text-sm leading-tight font-bold">{title}</p>
@@ -697,11 +700,16 @@ function SingleWinnerCard({
       </div>
 
       <div className="mt-4 flex items-center gap-3.5">
-        <FoodPhoto
-          restaurant={restaurant}
-          loading="eager"
-          className="h-18 w-18 shrink-0 rounded-xl object-cover"
-        />
+        <div className="flex shrink-0 flex-col items-center gap-1">
+          <FoodPhoto
+            restaurant={restaurant}
+            loading="eager"
+            className="h-18 w-18 shrink-0 rounded-xl object-cover"
+          />
+          <span className="rounded-full bg-surface px-1.5 py-0.5 text-[9px] font-medium whitespace-nowrap text-ink-muted">
+            {AI_PHOTO_BADGE_SHORT}
+          </span>
+        </div>
         <div className="min-w-0 flex-1">
           <p className="text-[11px] font-medium text-ink-muted">{restaurant.foodCategory}</p>
           <h3 className="truncate text-lg font-bold text-ink">{restaurant.name}</h3>

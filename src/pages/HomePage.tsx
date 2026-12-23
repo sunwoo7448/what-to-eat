@@ -14,7 +14,7 @@ import {
 /** 홈 추천 목록을 한 번에 렌더링하는 기본 개수(무한 스크롤·더 보기 시 이 단위로 증가). */
 const PAGE_SIZE = 30;
 import { CategoryModal } from '../components/CategoryModal';
-import { FoodPhoto } from '../components/FoodPhoto';
+import { AI_PHOTO_LIST_DISCLOSURE, FoodPhoto } from '../components/FoodPhoto';
 import { Portal } from '../components/Portal';
 import { RestaurantCard } from '../components/RestaurantCard';
 import type { Category, LocationState, RestaurantWithDistance, WalkRadius } from '../types';
@@ -262,6 +262,10 @@ export function HomePage({
           </p>
         )}
       </header>
+
+      <p className="px-4 pt-2 text-[11px] font-medium text-ink-muted">
+        {AI_PHOTO_LIST_DISCLOSURE}
+      </p>
 
       <section className="px-4 pt-3" aria-label="도보 반경 선택">
         <div className="grid grid-cols-3 gap-1 rounded-xl bg-surface p-1">
