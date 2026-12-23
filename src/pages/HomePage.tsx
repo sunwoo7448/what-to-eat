@@ -84,9 +84,12 @@ export function HomePage({
     [categories, selectedCategoryId],
   );
 
+  // 카테고리 필터링·KEEP 스냅샷 병합 이후에도 목록은 항상 가까운 순(거리 오름차순)으로 보장합니다.
   const filteredRestaurants = useMemo(() => {
-    if (!activeCategory) return restaurantsInRadius;
-    return restaurantsInRadius.filter((item) => matchesCategory(item, activeCategory));
+    const list = !activeCategory
+      ? restaurantsInRadius
+      : restaurantsInRadius.filter((item) => matchesCategory(item, activeCategory));
+    return [...list].sort((a, b) => a.distanceMeters - b.distanceMeters);
   }, [restaurantsInRadius, activeCategory]);
 
   const locationLat = location.coords.lat;
@@ -348,8 +351,8 @@ export function HomePage({
               {filteredRestaurants.length}곳
             </span>
           </h2>
-          <span className="text-[11px] text-slate-500 dark:text-zinc-400">
-            {currentRadiusOption?.label} ({currentRadiusOption?.distanceLabel}) 이내
+          <span className="shrink-0 whitespace-nowrap text-[11px] font-medium text-slate-500 dark:text-zinc-400">
+            {currentRadiusOption?.label} ({currentRadiusOption?.distanceLabel}) 이내 · 가까운 순
           </span>
         </div>
 
