@@ -1,5 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Bookmark, Heart, Loader2, MapPin, Plus, RefreshCw, Trash2, X } from 'lucide-react';
+
+/** 홈 추천 목록을 한 번에 렌더링하는 기본 개수(무한 스크롤·더 보기 시 이 단위로 증가). */
+const PAGE_SIZE = 30;
 import { CategoryModal } from '../components/CategoryModal';
 import { FoodPhoto } from '../components/FoodPhoto';
 import { Portal } from '../components/Portal';
@@ -56,6 +59,9 @@ export function HomePage({
 }: HomePageProps) {
   const [isKeepSheetOpen, setIsKeepSheetOpen] = useState(false);
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
+  // 대량(165~279곳) 목록을 한 번에 마운트하지 않고 30곳씩 점진적으로 렌더링합니다.
+  const [visibleCount, setVisibleCount] = useState<number>(PAGE_SIZE);
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     onOverlayOpenChange?.(isKeepSheetOpen || isCategoryModalOpen);
@@ -82,6 +88,41 @@ export function HomePage({
     if (!activeCategory) return restaurantsInRadius;
     return restaurantsInRadius.filter((item) => matchesCategory(item, activeCategory));
   }, [restaurantsInRadius, activeCategory]);
+
+  const locationLat = location.coords.lat;
+  const locationLng = location.coords.lng;
+
+  // 반경·카테고리·기준 위치가 바뀌면 표시 개수를 처음 30곳으로 깔끔히 되돌립니다.
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [radius, selectedCategoryId, locationLat, locationLng]);
+
+  const visibleRestaurants = useMemo(
+    () => filteredRestaurants.slice(0, visibleCount),
+    [filteredRestaurants, visibleCount],
+  );
+  const hasMoreRestaurants = visibleCount < filteredRestaurants.length;
+  const remainingCount = Math.max(0, filteredRestaurants.length - visibleCount);
+
+  const loadMoreRestaurants = () => {
+    setVisibleCount((prev) => Math.min(prev + PAGE_SIZE, filteredRestaurants.length));
+  };
+
+  // 하단 센티넬이 화면 근처에 들어오면 자동으로 +30곳을 추가합니다(안드로이드 웹뷰에서도 끝까지 도달 보장).
+  useEffect(() => {
+    if (!hasMoreRestaurants) return;
+    const sentinel = sentinelRef.current;
+    if (!sentinel || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        setVisibleCount((prev) => Math.min(prev + PAGE_SIZE, filteredRestaurants.length));
+      },
+      { rootMargin: '240px 0px' },
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [hasMoreRestaurants, filteredRestaurants.length]);
 
   const keptRestaurants = useMemo(
     () => restaurants.filter((item) => keptIdSet.has(item.id)),
@@ -313,17 +354,44 @@ export function HomePage({
         </div>
 
         {filteredRestaurants.length > 0 ? (
-          <div className="space-y-3">
-            {filteredRestaurants.map((restaurant) => (
-              <RestaurantCard
-                key={restaurant.id}
-                restaurant={restaurant}
-                isKept={keptIdSet.has(restaurant.id)}
-                onSelect={onSelectRestaurant}
-                onToggleKeep={onToggleKeep}
-              />
-            ))}
-          </div>
+          <>
+            <div className="space-y-3">
+              {visibleRestaurants.map((restaurant) => (
+                <RestaurantCard
+                  key={restaurant.id}
+                  restaurant={restaurant}
+                  isKept={keptIdSet.has(restaurant.id)}
+                  onSelect={onSelectRestaurant}
+                  onToggleKeep={onToggleKeep}
+                />
+              ))}
+            </div>
+
+            <div className="mt-4 flex flex-col items-center gap-2 pb-1" data-testid="home-list-footer">
+              <div ref={sentinelRef} aria-hidden="true" className="h-px w-full" data-testid="home-scroll-sentinel" />
+              <p className="text-[11px] font-medium text-slate-500 dark:text-zinc-400">
+                표시 중:{' '}
+                <span className="font-bold text-slate-700 dark:text-zinc-200">
+                  {visibleRestaurants.length}
+                </span>{' '}
+                / {filteredRestaurants.length}곳
+              </p>
+              {hasMoreRestaurants ? (
+                <button
+                  type="button"
+                  onClick={loadMoreRestaurants}
+                  data-testid="home-load-more"
+                  className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs font-bold text-slate-700 shadow-xs transition active:scale-[0.99] hover:border-orange-300 hover:text-orange-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-orange-500/60 dark:hover:text-orange-400"
+                >
+                  더 보기 (남은 {remainingCount}곳)
+                </button>
+              ) : (
+                <p className="text-[11px] font-medium text-slate-400 dark:text-zinc-500">
+                  주변 {filteredRestaurants.length}곳을 모두 확인했어요!
+                </p>
+              )}
+            </div>
+          </>
         ) : (
           <div className="rounded-3xl border border-dashed border-slate-300 bg-white px-5 py-10 text-center dark:border-zinc-700 dark:bg-zinc-900">
             <p className="text-3xl" aria-hidden="true">

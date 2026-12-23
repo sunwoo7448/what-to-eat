@@ -106,8 +106,11 @@ export function App() {
     rouletteSpinning: isRouletteSpinning,
   });
   const activeIndex = Math.max(0, TAB_ORDER.indexOf(activeTab));
+  // GPU will-change:transform은 드래그 중이거나 탭 전환 애니메이션(약 280ms) 중에만 켭니다.
+  // 평상시(세로 스크롤 중 포함)에는 'auto'로 해제해 웹뷰 합성 레이어 부담을 줄입니다.
+  const isPagerAnimating = tabSwipe.isDragging || tabSwipe.isTransitioning;
   const pagerPanelClass =
-    'h-full w-1/3 shrink-0 overflow-x-hidden overflow-y-auto overscroll-x-contain';
+    'h-full w-1/3 shrink-0 overflow-x-hidden overflow-y-auto overscroll-x-contain overscroll-y-contain';
 
   /** GPS 실패/권한 거부/타임아웃: 최근 위치 → 없으면 의정부역 순으로 대체합니다. */
   const applyGpsFailure = useCallback(() => {
@@ -336,15 +339,16 @@ export function App() {
         >
           <div
             ref={tabSwipe.trackRef}
-            className="flex h-full w-[300%] will-change-transform"
+            className="flex h-full w-[300%]"
             data-testid="tab-pager-track"
             data-active-tab={activeTab}
             style={
               tabSwipe.isDragging
-                ? { transition: 'none' }
+                ? { transition: 'none', willChange: isPagerAnimating ? 'transform' : 'auto' }
                 : {
                     transform: buildTrackTransform(activeIndex, TAB_ORDER.length),
                     transition: `transform ${PAGER_TRANSITION_MS}ms ${PAGER_TRANSITION_EASING}`,
+                    willChange: isPagerAnimating ? 'transform' : 'auto',
                   }
             }
           >
