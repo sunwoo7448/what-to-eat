@@ -1,5 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Bookmark, Heart, Loader2, MapPin, Plus, RefreshCw, Trash2, X } from 'lucide-react';
+import {
+  Bookmark,
+  Heart,
+  Loader2,
+  MapPin,
+  Plus,
+  RefreshCw,
+  Trash2,
+  UtensilsCrossed,
+  X,
+} from 'lucide-react';
 
 /** 홈 추천 목록을 한 번에 렌더링하는 기본 개수(무한 스크롤·더 보기 시 이 단위로 증가). */
 const PAGE_SIZE = 30;
@@ -139,14 +149,10 @@ export function HomePage({
   if (isLoadingRestaurants || location.status === 'idle') {
     const isLocating = location.status === 'idle';
     return (
-      <div className="min-h-full pb-24">
-        <header className="sticky top-0 z-20 border-b border-slate-200/70 bg-slate-50/92 px-4 pt-4 pb-3 backdrop-blur-md safe-pt dark:border-zinc-800/80 dark:bg-zinc-950/92">
-          <h1 className="text-xl font-extrabold tracking-tight text-slate-900 dark:text-zinc-50">
-            뭐먹을래?
-          </h1>
-          <p className="mt-0.5 text-[10px] font-medium text-slate-500 dark:text-zinc-400">
-            도보 67m/분 기준
-          </p>
+      <div className="min-h-full bg-bg pb-24">
+        <header className="sticky top-0 z-20 border-b border-divider bg-bg/95 px-4 pt-3 pb-2.5 backdrop-blur-sm safe-pt">
+          <h1 className="text-[19px] font-extrabold tracking-tight text-ink">뭐 먹을래?</h1>
+          <p className="mt-0.5 text-[11px] font-medium text-ink-muted">도보 67m/분 기준</p>
         </header>
 
         <div
@@ -154,26 +160,23 @@ export function HomePage({
           role="status"
           aria-live="polite"
         >
-          <Loader2 className="h-7 w-7 animate-spin text-orange-500" aria-hidden="true" />
-          <p className="mt-3 text-sm font-bold text-slate-800 dark:text-zinc-100">
+          <Loader2 className="h-6 w-6 animate-spin text-accent" aria-hidden="true" />
+          <p className="mt-3 text-sm font-bold text-ink">
             {isLocating ? '현재 위치를 찾는 중...' : '주변 맛집을 불러오는 중...'}
           </p>
-          <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">
+          <p className="mt-1 text-xs text-ink-sub">
             지금 계신 곳 기준으로 가까운 식당을 찾고 있어요
           </p>
         </div>
 
-        <div className="mt-6 space-y-3 px-4" aria-hidden="true">
+        <div className="mt-6 space-y-1 px-4" aria-hidden="true">
           {[0, 1, 2].map((index) => (
-            <div
-              key={index}
-              className="flex animate-pulse gap-3 rounded-2xl border border-slate-200/80 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-900"
-            >
-              <div className="h-20 w-20 shrink-0 rounded-2xl bg-slate-200 dark:bg-zinc-800" />
+            <div key={index} className="flex animate-pulse gap-3.5 py-3.5">
+              <div className="h-[76px] w-[76px] shrink-0 rounded-xl bg-surface" />
               <div className="flex-1 space-y-2 py-1">
-                <div className="h-3.5 w-2/3 rounded bg-slate-200 dark:bg-zinc-800" />
-                <div className="h-3 w-1/2 rounded bg-slate-200/80 dark:bg-zinc-800/80" />
-                <div className="h-3 w-1/3 rounded bg-slate-200/80 dark:bg-zinc-800/80" />
+                <div className="h-3.5 w-2/3 rounded bg-surface" />
+                <div className="h-3 w-1/2 rounded bg-surface" />
+                <div className="h-3 w-1/3 rounded bg-surface" />
               </div>
             </div>
           ))}
@@ -183,24 +186,22 @@ export function HomePage({
   }
 
   return (
-    <div className="min-h-full pb-24">
-      <header className="sticky top-0 z-20 border-b border-slate-200/70 bg-slate-50/92 px-4 pt-4 pb-3 backdrop-blur-md safe-pt dark:border-zinc-800/80 dark:bg-zinc-950/92">
+    <div className="min-h-full bg-bg pb-24">
+      <header className="sticky top-0 z-20 border-b border-divider bg-bg/95 px-4 pt-3 pb-2.5 backdrop-blur-sm safe-pt">
         <div className="flex items-center justify-between gap-2">
-          <div>
-            <h1 className="text-xl font-extrabold tracking-tight text-slate-900 dark:text-zinc-50">
-              뭐먹을래?
-            </h1>
-            <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] font-medium text-slate-500 dark:text-zinc-400">
+          <div className="min-w-0">
+            <h1 className="text-[19px] font-extrabold tracking-tight text-ink">뭐 먹을래?</h1>
+            <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] font-medium text-ink-muted">
               <span
-                className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 font-bold ${
+                className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 font-semibold ${
                   dataSource === 'kakao'
-                    ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'
-                    : 'bg-slate-200/80 text-slate-600 dark:bg-zinc-800 dark:text-zinc-300'
+                    ? 'bg-accent-soft text-accent-ink'
+                    : 'bg-surface text-ink-sub'
                 }`}
               >
                 <span
                   className={`h-1.5 w-1.5 rounded-full ${
-                    dataSource === 'kakao' ? 'bg-emerald-500' : 'bg-slate-400'
+                    dataSource === 'kakao' ? 'bg-accent' : 'bg-ink-muted'
                   }`}
                   aria-hidden="true"
                 />
@@ -208,9 +209,7 @@ export function HomePage({
               </span>
               <span>도보 67m/분 기준</span>
               {dataSource === 'sample' && dataSourceFallbackReason && (
-                <span className="text-amber-700 dark:text-amber-400">
-                  · 카카오 API 대체: {dataSourceFallbackReason}
-                </span>
+                <span className="text-warn-ink">· 카카오 API 대체: {dataSourceFallbackReason}</span>
               )}
             </p>
           </div>
@@ -218,51 +217,54 @@ export function HomePage({
           <button
             type="button"
             onClick={() => setIsKeepSheetOpen(true)}
-            className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-800 shadow-xs transition active:scale-95 hover:border-rose-200 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+            className="flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-card px-3 py-1.5 text-xs font-semibold text-ink transition active:scale-95"
           >
-            <Bookmark className="h-3.5 w-3.5 text-rose-500" fill={keptIds.length > 0 ? 'currentColor' : 'none'} />
-            <span>KEEP 보관함</span>
-            <span className="rounded-full bg-rose-100 px-1.5 py-0.5 text-[10px] font-extrabold text-rose-600 dark:bg-rose-500/20 dark:text-rose-300">
+            <Bookmark
+              className="h-3.5 w-3.5 text-heart"
+              fill={keptIds.length > 0 ? 'currentColor' : 'none'}
+            />
+            <span>KEEP</span>
+            <span className="rounded-full bg-heart-soft px-1.5 py-0.5 text-[10px] font-bold text-heart">
               {keptIds.length}
             </span>
           </button>
         </div>
 
-        <div className="mt-3 flex items-center justify-between gap-2">
+        <div className="mt-2.5 flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={onOpenLocationModal}
             disabled={location.isLoading}
             aria-haspopup="dialog"
-            className="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-orange-100/90 px-3 py-1.5 text-xs font-semibold text-orange-800 transition active:scale-95 hover:bg-orange-200/80 disabled:opacity-60 dark:bg-orange-500/15 dark:text-orange-300 dark:hover:bg-orange-500/25"
+            className="inline-flex min-w-0 items-center gap-1.5 rounded-lg bg-accent-soft px-2.5 py-1.5 text-xs font-semibold text-accent-ink transition active:scale-95 disabled:opacity-60"
           >
             <MapPin className="h-3.5 w-3.5 shrink-0" />
             <span className="truncate">
               {location.isLoading ? '위치 확인 중...' : location.label}
             </span>
-            <RefreshCw className={`h-3 w-3 shrink-0 ${location.isLoading ? 'animate-spin' : ''}`} />
+            <RefreshCw
+              className={`h-3 w-3 shrink-0 ${location.isLoading ? 'animate-spin' : ''}`}
+            />
           </button>
 
-          <span className="shrink-0 text-[11px] font-medium text-slate-500 dark:text-zinc-400">
+          <span className="shrink-0 text-[11px] font-medium text-ink-sub">
             반경 내 {restaurantsInRadius.length}곳
           </span>
         </div>
 
         {location.notice && (
-          <p className="mt-2 text-[11px] font-medium text-slate-500 dark:text-zinc-400">
-            {location.notice}
-          </p>
+          <p className="mt-2 text-[11px] font-medium text-ink-sub">{location.notice}</p>
         )}
 
         {location.errorMessage && (
-          <p className="mt-2 rounded-xl bg-amber-50 px-3 py-1.5 text-[11px] text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
+          <p className="mt-2 rounded-lg bg-warn-soft px-3 py-1.5 text-[11px] text-warn-ink">
             {location.errorMessage}
           </p>
         )}
       </header>
 
-      <section className="px-4 pt-3.5" aria-label="도보 반경 선택">
-        <div className="grid grid-cols-3 gap-2 rounded-2xl bg-slate-200/70 p-1 dark:bg-zinc-900">
+      <section className="px-4 pt-3" aria-label="도보 반경 선택">
+        <div className="grid grid-cols-3 gap-1 rounded-xl bg-surface p-1">
           {RADIUS_OPTIONS.map((option) => {
             const isSelected = radius === option.value;
             return (
@@ -271,10 +273,10 @@ export function HomePage({
                 type="button"
                 onClick={() => onChangeRadius(option.value)}
                 aria-pressed={isSelected}
-                className={`rounded-xl px-2 py-2 text-center transition ${
+                className={`rounded-lg px-2 py-1.5 text-center transition ${
                   isSelected
-                    ? 'bg-white text-orange-600 shadow-xs dark:bg-zinc-800 dark:text-orange-400'
-                    : 'text-slate-600 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-200'
+                    ? 'bg-bg text-ink ring-1 ring-line'
+                    : 'text-ink-sub hover:text-ink'
                 }`}
               >
                 <div className="text-xs font-bold">{option.label}</div>
@@ -285,8 +287,8 @@ export function HomePage({
         </div>
       </section>
 
-      <section className="mt-3.5 flex items-center gap-1.5 pl-4" aria-label="테마 카테고리 선택">
-        <div className="no-scrollbar flex flex-1 gap-2 overflow-x-auto py-1 pr-1" data-no-tab-swipe>
+      <section className="mt-3 flex items-center gap-1.5 pl-4" aria-label="테마 카테고리 선택">
+        <div className="no-scrollbar flex flex-1 gap-1.5 overflow-x-auto py-1 pr-1" data-no-tab-swipe>
           {categories.map((category) => {
             const isActive = selectedCategoryId === category.id;
             return (
@@ -295,18 +297,18 @@ export function HomePage({
                 type="button"
                 onClick={() => onChangeCategory(category.id)}
                 aria-pressed={isActive}
-                className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-semibold transition active:scale-95 ${
+                className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold transition active:scale-95 ${
                   isActive
-                    ? 'bg-slate-900 text-white shadow-xs dark:bg-orange-500 dark:text-white'
+                    ? 'bg-accent text-white'
                     : category.isCustom
-                      ? 'border border-orange-300/90 bg-orange-50/70 text-orange-700 hover:bg-orange-100/70 dark:border-orange-500/40 dark:bg-orange-500/10 dark:text-orange-300'
-                      : 'border border-slate-200 bg-white text-slate-700 hover:border-slate-300 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300'
+                      ? 'border border-accent/30 bg-accent-soft text-accent-ink'
+                      : 'bg-surface text-ink-sub hover:text-ink'
                 }`}
               >
                 {category.isCustom && (
                   <span
                     className={`h-1.5 w-1.5 rounded-full ${
-                      isActive ? 'bg-orange-300 dark:bg-white' : 'bg-orange-500 dark:bg-orange-400'
+                      isActive ? 'bg-white/80' : 'bg-accent'
                     }`}
                     aria-hidden="true"
                   />
@@ -321,7 +323,7 @@ export function HomePage({
           type="button"
           onClick={() => setIsCategoryModalOpen(true)}
           aria-label="카테고리 추가 및 관리"
-          className="mr-4 inline-flex shrink-0 items-center gap-1 rounded-full border border-dashed border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-xs transition active:scale-95 hover:border-orange-400 hover:text-orange-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-orange-400 dark:hover:text-orange-400"
+          className="mr-4 inline-flex shrink-0 items-center gap-1 rounded-full border border-dashed border-line bg-bg px-3 py-1.5 text-xs font-semibold text-ink-sub transition active:scale-95 hover:text-accent"
         >
           <Plus className="h-3.5 w-3.5" />
           추가
@@ -329,7 +331,7 @@ export function HomePage({
       </section>
 
       {activeCategory?.isCustom && (
-        <div className="mx-4 mt-2.5 flex items-center justify-between gap-2 rounded-2xl bg-orange-50/80 px-3.5 py-2 text-[11px] text-orange-800 dark:bg-orange-500/10 dark:text-orange-300">
+        <div className="mx-4 mt-2 flex items-center justify-between gap-2 rounded-xl bg-accent-soft px-3.5 py-2 text-[11px] text-accent-ink">
           <p className="truncate">
             내 키워드: <span className="font-semibold">{activeCategory.keywords.join(', ')}</span>
           </p>
@@ -343,22 +345,20 @@ export function HomePage({
         </div>
       )}
 
-      <section className="mt-4 px-4" aria-label="추천 식당 목록">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-sm font-bold text-slate-800 dark:text-zinc-100">
+      <section className="mt-3 px-4" aria-label="추천 식당 목록">
+        <div className="mb-1 flex items-center justify-between gap-2">
+          <h2 className="text-sm font-bold text-ink">
             {activeCategory?.label ?? '전체'} 추천{' '}
-            <span className="text-orange-600 dark:text-orange-400">
-              {filteredRestaurants.length}곳
-            </span>
+            <span className="text-accent">{filteredRestaurants.length}곳</span>
           </h2>
-          <span className="shrink-0 whitespace-nowrap text-[11px] font-medium text-slate-500 dark:text-zinc-400">
+          <span className="shrink-0 whitespace-nowrap text-[11px] font-medium text-ink-muted">
             {currentRadiusOption?.label} ({currentRadiusOption?.distanceLabel}) 이내 · 가까운 순
           </span>
         </div>
 
         {filteredRestaurants.length > 0 ? (
           <>
-            <div className="space-y-3">
+            <div className="divide-y divide-divider border-t border-divider">
               {visibleRestaurants.map((restaurant) => (
                 <RestaurantCard
                   key={restaurant.id}
@@ -370,40 +370,36 @@ export function HomePage({
               ))}
             </div>
 
-            <div className="mt-4 flex flex-col items-center gap-2 pb-1" data-testid="home-list-footer">
+            <div className="mt-3 flex flex-col items-center gap-2 pb-1" data-testid="home-list-footer">
               <div ref={sentinelRef} aria-hidden="true" className="h-px w-full" data-testid="home-scroll-sentinel" />
-              <p className="text-[11px] font-medium text-slate-500 dark:text-zinc-400">
+              <p className="text-[11px] font-medium text-ink-muted">
                 표시 중:{' '}
-                <span className="font-bold text-slate-700 dark:text-zinc-200">
-                  {visibleRestaurants.length}
-                </span>{' '}
-                / {filteredRestaurants.length}곳
+                <span className="font-bold text-ink-sub">{visibleRestaurants.length}</span> /{' '}
+                {filteredRestaurants.length}곳
               </p>
               {hasMoreRestaurants ? (
                 <button
                   type="button"
                   onClick={loadMoreRestaurants}
                   data-testid="home-load-more"
-                  className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs font-bold text-slate-700 shadow-xs transition active:scale-[0.99] hover:border-orange-300 hover:text-orange-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-orange-500/60 dark:hover:text-orange-400"
+                  className="w-full rounded-xl border border-line bg-card px-4 py-3 text-xs font-bold text-ink-sub transition active:scale-[0.99] hover:text-accent"
                 >
                   더 보기 (남은 {remainingCount}곳)
                 </button>
               ) : (
-                <p className="text-[11px] font-medium text-slate-400 dark:text-zinc-500">
-                  주변 {filteredRestaurants.length}곳을 모두 확인했어요!
+                <p className="text-[11px] font-medium text-ink-muted">
+                  주변 {filteredRestaurants.length}곳을 모두 확인했어요
                 </p>
               )}
             </div>
           </>
         ) : (
-          <div className="rounded-3xl border border-dashed border-slate-300 bg-white px-5 py-10 text-center dark:border-zinc-700 dark:bg-zinc-900">
-            <p className="text-3xl" aria-hidden="true">
-              🍽️
-            </p>
-            <p className="mt-2 text-sm font-bold text-slate-800 dark:text-zinc-100">
-              조건에 맞는 식당이 없어요
-            </p>
-            <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">
+          <div className="mt-2 rounded-xl border border-dashed border-line bg-card px-5 py-10 text-center">
+            <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-surface text-ink-muted">
+              <UtensilsCrossed className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <p className="mt-3 text-sm font-bold text-ink">조건에 맞는 식당이 없어요</p>
+            <p className="mt-1 text-xs text-ink-sub">
               도보 반경을 넓히거나 테마를 전체로 바꿔 보세요.
             </p>
             <div className="mt-4 flex justify-center gap-2">
@@ -411,7 +407,7 @@ export function HomePage({
                 <button
                   type="button"
                   onClick={() => onChangeCategory('all')}
-                  className="rounded-full bg-slate-900 px-4 py-2 text-xs font-bold text-white dark:bg-zinc-100 dark:text-zinc-900"
+                  className="rounded-full bg-surface px-4 py-2 text-xs font-bold text-ink"
                 >
                   전체 테마 보기
                 </button>
@@ -420,7 +416,7 @@ export function HomePage({
                 <button
                   type="button"
                   onClick={() => onChangeRadius(2000)}
-                  className="rounded-full bg-orange-500 px-4 py-2 text-xs font-bold text-white"
+                  className="rounded-full bg-accent px-4 py-2 text-xs font-bold text-white"
                 >
                   30분(2.0km)으로 넓히기
                 </button>
@@ -475,24 +471,24 @@ function KeepStorageSheet({
   return (
     <Portal>
       <div
-        className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-[1px] animate-fade-in"
+        className="fixed inset-0 z-50 flex animate-fade-in items-end justify-center bg-black/45"
         onClick={onClose}
         role="dialog"
         aria-modal="true"
         aria-labelledby="keep-sheet-title"
       >
         <div
-          className="flex max-h-[82dvh] w-full max-w-md flex-col rounded-t-3xl bg-white shadow-2xl animate-sheet-up safe-pb dark:bg-zinc-900 dark:ring-1 dark:ring-zinc-800"
+          className="flex max-h-[82dvh] w-full max-w-md animate-sheet-up flex-col rounded-t-2xl bg-card safe-pb"
           onClick={(event) => event.stopPropagation()}
         >
           <div className="flex justify-center pt-3 pb-1">
-            <div className="h-1.5 w-10 rounded-full bg-slate-200 dark:bg-zinc-700" />
+            <div className="h-1 w-9 rounded-full bg-line" />
           </div>
 
-          <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3 dark:border-zinc-800">
+          <div className="flex items-center justify-between border-b border-divider px-5 py-3">
             <div className="flex items-center gap-2">
-              <Heart className="h-5 w-5 text-rose-500" fill="currentColor" />
-              <h2 id="keep-sheet-title" className="text-base font-bold text-slate-900 dark:text-zinc-50">
+              <Heart className="h-5 w-5 text-heart" fill="currentColor" />
+              <h2 id="keep-sheet-title" className="text-base font-bold text-ink">
                 KEEP 보관함 ({restaurants.length}곳)
               </h2>
             </div>
@@ -502,7 +498,7 @@ function KeepStorageSheet({
                 <button
                   type="button"
                   onClick={() => setConfirmClear(true)}
-                  className="rounded-lg px-2 py-1 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-rose-600 dark:text-zinc-400 dark:hover:bg-zinc-800"
+                  className="rounded-lg px-2 py-1 text-xs font-medium text-ink-sub hover:text-heart"
                 >
                   전체 해제
                 </button>
@@ -511,7 +507,7 @@ function KeepStorageSheet({
                 type="button"
                 onClick={onClose}
                 aria-label="KEEP 보관함 닫기"
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-600 dark:bg-zinc-800 dark:text-zinc-300"
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-surface text-ink-sub"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -519,13 +515,13 @@ function KeepStorageSheet({
           </div>
 
           {confirmClear && (
-            <div className="flex items-center justify-between gap-2 bg-rose-50 px-5 py-2.5 text-xs text-rose-800 dark:bg-rose-500/15 dark:text-rose-300">
+            <div className="flex items-center justify-between gap-2 bg-heart-soft px-5 py-2.5 text-xs text-heart">
               <span>보관함의 모든 식당을 해제할까요?</span>
               <div className="flex gap-1.5">
                 <button
                   type="button"
                   onClick={() => setConfirmClear(false)}
-                  className="rounded-lg bg-white px-2.5 py-1 font-semibold text-slate-700 dark:bg-zinc-800 dark:text-zinc-200"
+                  className="rounded-lg bg-card px-2.5 py-1 font-semibold text-ink-sub"
                 >
                   취소
                 </button>
@@ -535,7 +531,7 @@ function KeepStorageSheet({
                     onClearAll();
                     setConfirmClear(false);
                   }}
-                  className="rounded-lg bg-rose-500 px-2.5 py-1 font-semibold text-white"
+                  className="rounded-lg bg-heart px-2.5 py-1 font-semibold text-white"
                 >
                   해제
                 </button>
@@ -546,23 +542,18 @@ function KeepStorageSheet({
           <div className="flex-1 overflow-y-auto px-5 py-4">
             {restaurants.length === 0 ? (
               <div className="py-10 text-center">
-                <p className="text-3xl" aria-hidden="true">
-                  💛
-                </p>
-                <p className="mt-2 text-sm font-bold text-slate-700 dark:text-zinc-200">
-                  아직 저장한 식당이 없어요
-                </p>
-                <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">
+                <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-surface text-ink-muted">
+                  <Bookmark className="h-5 w-5" aria-hidden="true" />
+                </div>
+                <p className="mt-3 text-sm font-bold text-ink">아직 저장한 식당이 없어요</p>
+                <p className="mt-1 text-xs text-ink-sub">
                   마음에 드는 식당 카드의 하트 버튼을 눌러 KEEP해 보세요.
                 </p>
               </div>
             ) : (
-              <ul className="space-y-2.5">
+              <ul className="divide-y divide-divider">
                 {restaurants.map((restaurant) => (
-                  <li
-                    key={restaurant.id}
-                    className="flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3 dark:border-zinc-800 dark:bg-zinc-800/60"
-                  >
+                  <li key={restaurant.id} className="flex items-center gap-3 py-3">
                     <button
                       type="button"
                       onClick={() => onSelect(restaurant)}
@@ -570,13 +561,11 @@ function KeepStorageSheet({
                     >
                       <FoodPhoto
                         restaurant={restaurant}
-                        className="h-11 w-11 shrink-0 rounded-xl object-cover"
+                        className="h-11 w-11 shrink-0 rounded-lg object-cover"
                       />
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-bold text-slate-900 dark:text-zinc-50">
-                          {restaurant.name}
-                        </p>
-                        <p className="truncate text-xs text-slate-500 dark:text-zinc-400">
+                        <p className="truncate text-sm font-bold text-ink">{restaurant.name}</p>
+                        <p className="truncate text-xs text-ink-sub">
                           {restaurant.signatureMenu?.trim() && <>{restaurant.signatureMenu} · </>}
                           도보 {restaurant.walkMinutes}분 ({formatDistance(restaurant.distanceMeters)})
                         </p>
@@ -586,7 +575,7 @@ function KeepStorageSheet({
                       type="button"
                       onClick={() => onRemove(restaurant.id)}
                       aria-label={`${restaurant.name} 보관함에서 제거`}
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-500/15"
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-muted transition hover:bg-heart-soft hover:text-heart"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>

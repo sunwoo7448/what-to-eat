@@ -16,8 +16,9 @@
     </style>
 
 
+    <!-- 라이트 모드 네이티브 런치 스플래시: 웹 오프닝 스플래시 배경(#FFFFFF)과 같은 단색 -->
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
-        <item name="android:background">@drawable/splash</item>
-        <item name="windowSplashScreenBackground">#0B0B0D</item>
+        <item name="android:background">@color/splash_background</item>
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
     </style>
 </resources>

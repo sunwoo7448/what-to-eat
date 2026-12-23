@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Dices, ExternalLink, Heart, Info, MapPin, RotateCcw, Sparkles } from 'lucide-react';
+import { Dices, ExternalLink, Heart, Info, MapPin, RotateCcw } from 'lucide-react';
 import type { RestaurantWithDistance } from '../types';
 import { formatDistance } from '../utils/distance';
 import { buildNaverMapUrl } from '../utils/externalLinks';
@@ -15,17 +15,18 @@ interface RouletteWheelProps {
   onSpinningChange?: (spinning: boolean) => void;
 }
 
+/** 쨍한 원색 대신 차분하고 세련된 톤의 룰렛 팔레트 (흰 글자 대비 확보) */
 const SLICE_COLORS = [
-  '#f97316',
-  '#fb7185',
-  '#f59e0b',
-  '#10b981',
-  '#06b6d4',
-  '#6366f1',
-  '#ec4899',
-  '#84cc16',
-  '#ef4444',
-  '#14b8a6',
+  '#C2705B',
+  '#C99A5B',
+  '#7E9A7B',
+  '#5F7FA6',
+  '#9C7A9E',
+  '#5F9A94',
+  '#B38B6D',
+  '#7C8BB8',
+  '#B57882',
+  '#8A9A8E',
 ];
 
 const SPIN_DURATION_MS = 3600;
@@ -133,13 +134,13 @@ export function RouletteWheel({
       <div className="relative flex items-center justify-center pt-4 pb-2">
         {/* 12시 방향 고정 당첨 화살표 */}
         <div
-          className="pointer-events-none absolute top-1 left-1/2 z-20 -translate-x-1/2 drop-shadow-md"
+          className="pointer-events-none absolute top-1 left-1/2 z-20 -translate-x-1/2"
           aria-hidden="true"
         >
-          <div className="h-0 w-0 border-x-[11px] border-t-[20px] border-x-transparent border-t-slate-900 dark:border-t-white" />
+          <div className="h-0 w-0 border-x-[10px] border-t-[18px] border-x-transparent border-t-ink" />
         </div>
 
-        <div className="relative h-72 w-72 rounded-full bg-white p-2 shadow-xl ring-4 ring-slate-200 dark:bg-zinc-900 dark:ring-zinc-700">
+        <div className="relative h-72 w-72 rounded-full bg-card p-2 ring-1 ring-line">
           <svg
             viewBox="0 0 280 280"
             className="h-full w-full"
@@ -178,7 +179,7 @@ export function RouletteWheel({
                   <path
                     d={buildSlicePath(140, 140, 134, startAngle, endAngle)}
                     fill={color}
-                    stroke="#ffffff"
+                    stroke="var(--card)"
                     strokeWidth="2"
                   />
                   <image
@@ -195,7 +196,7 @@ export function RouletteWheel({
                     cy={thumbPos.y}
                     r={thumbRadius}
                     fill="none"
-                    stroke="#ffffff"
+                    stroke="var(--card)"
                     strokeWidth="1.5"
                   />
                   {showSliceText && (
@@ -216,7 +217,14 @@ export function RouletteWheel({
               );
             })}
 
-            <circle cx="140" cy="140" r="24" fill="#ffffff" stroke="#e2e8f0" strokeWidth="3" />
+            <circle
+              cx="140"
+              cy="140"
+              r="24"
+              fill="var(--card)"
+              stroke="var(--border)"
+              strokeWidth="2"
+            />
             <text
               x="140"
               y="140"
@@ -224,7 +232,7 @@ export function RouletteWheel({
               dominantBaseline="central"
               fontSize="11"
               fontWeight="800"
-              fill="#0f172a"
+              fill="var(--text)"
             >
               {count}곳
             </text>
@@ -236,48 +244,44 @@ export function RouletteWheel({
         type="button"
         onClick={handleSpin}
         disabled={isSpinning}
-        className="mt-4 flex w-full max-w-xs items-center justify-center gap-2 rounded-2xl bg-orange-500 px-6 py-3.5 text-sm font-extrabold text-white shadow-lg shadow-orange-500/25 transition active:scale-[0.98] hover:bg-orange-600 disabled:opacity-70"
+        className="mt-4 flex w-full max-w-xs items-center justify-center gap-2 rounded-xl bg-accent px-6 py-3.5 text-sm font-bold text-white transition active:scale-[0.98] hover:bg-accent-hover disabled:opacity-70"
       >
         {isSpinning ? (
           <>
             <RotateCcw className="h-4 w-4 animate-spin" />
-            두근두근 회전 중...
+            회전 중...
           </>
         ) : (
           <>
             <Dices className="h-4 w-4" />
-            {winner ? '다시 룰렛 돌리기' : '룰렛 돌리기!'}
+            {winner ? '다시 돌리기' : '룰렛 돌리기'}
           </>
         )}
       </button>
 
       {winner && (
-        <div className="mt-5 w-full rounded-3xl border border-orange-200 bg-white p-4 shadow-md animate-fade-in dark:border-orange-500/40 dark:bg-zinc-900">
-          <div className="flex items-center gap-1.5 text-xs font-extrabold text-orange-600 dark:text-orange-400">
-            <Sparkles className="h-4 w-4" />
-            오늘의 당첨 식당!
+        <div className="mt-5 w-full animate-fade-in rounded-2xl border border-line bg-card p-4">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-accent">
+            <Dices className="h-4 w-4" />
+            오늘의 당첨 식당
           </div>
 
           <div className="mt-3 flex items-center gap-3.5">
             <FoodPhoto
               restaurant={winner}
               loading="eager"
-              className="h-16 w-16 shrink-0 rounded-2xl object-cover shadow-inner"
+              className="h-16 w-16 shrink-0 rounded-xl object-cover"
             />
             <div className="min-w-0 flex-1">
-              <p className="text-[11px] font-medium text-slate-500 dark:text-zinc-400">
-                {winner.foodCategory}
-              </p>
-              <h3 className="truncate text-lg font-extrabold text-slate-900 dark:text-zinc-50">
-                {winner.name}
-              </h3>
+              <p className="text-[11px] font-medium text-ink-muted">{winner.foodCategory}</p>
+              <h3 className="truncate text-lg font-bold text-ink">{winner.name}</h3>
               <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
-                <span className="inline-flex items-center gap-0.5 font-semibold text-orange-600 dark:text-orange-400">
+                <span className="inline-flex items-center gap-0.5 font-semibold text-accent">
                   <MapPin className="h-3.5 w-3.5" />
                   도보 {winner.walkMinutes}분 ({formatDistance(winner.distanceMeters)})
                 </span>
                 {winner.price !== null && (
-                  <span className="font-bold text-slate-800 dark:text-zinc-200">
+                  <span className="font-bold text-ink">
                     {winner.price.toLocaleString('ko-KR')}원
                   </span>
                 )}
@@ -289,10 +293,10 @@ export function RouletteWheel({
             <button
               type="button"
               onClick={() => onToggleKeep(winner.id)}
-              className={`flex items-center justify-center gap-1 rounded-xl px-2 py-2.5 text-xs font-bold transition ${
+              className={`flex items-center justify-center gap-1 rounded-lg px-2 py-2.5 text-xs font-bold transition ${
                 isWinnerKept
-                  ? 'bg-rose-500 text-white'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-zinc-800 dark:text-zinc-200'
+                  ? 'bg-heart text-white'
+                  : 'bg-surface text-ink-sub hover:text-ink'
               }`}
             >
               <Heart className="h-3.5 w-3.5" fill={isWinnerKept ? 'currentColor' : 'none'} />
@@ -301,7 +305,7 @@ export function RouletteWheel({
             <button
               type="button"
               onClick={() => onSelectRestaurant(winner)}
-              className="flex items-center justify-center gap-1 rounded-xl bg-slate-900 px-2 py-2.5 text-xs font-bold text-white dark:bg-zinc-100 dark:text-zinc-900"
+              className="flex items-center justify-center gap-1 rounded-lg bg-accent px-2 py-2.5 text-xs font-bold text-white transition hover:bg-accent-hover"
             >
               <Info className="h-3.5 w-3.5" />
               상세보기
@@ -310,7 +314,7 @@ export function RouletteWheel({
               href={buildNaverMapUrl(winner)}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center justify-center gap-1 rounded-xl bg-[#03C75A] px-2 py-2.5 text-xs font-bold text-white"
+              className="flex items-center justify-center gap-1 rounded-lg bg-[#03C75A] px-2 py-2.5 text-xs font-bold text-white"
             >
               길찾기
               <ExternalLink className="h-3 w-3" />
@@ -320,16 +324,14 @@ export function RouletteWheel({
       )}
 
       <div className="mt-4 w-full">
-        <p className="mb-2 text-[11px] font-semibold text-slate-500 dark:text-zinc-400">
-          후보 목록 ({count}곳)
-        </p>
+        <p className="mb-2 text-[11px] font-semibold text-ink-muted">후보 목록 ({count}곳)</p>
         <div className="flex flex-wrap gap-1.5">
           {restaurants.map((restaurant) => (
             <button
               key={restaurant.id}
               type="button"
               onClick={() => onSelectRestaurant(restaurant)}
-              className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 transition hover:border-orange-300 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300"
+              className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2.5 py-1 text-[11px] font-medium text-ink-sub transition hover:border-accent"
             >
               <FoodPhoto
                 restaurant={restaurant}

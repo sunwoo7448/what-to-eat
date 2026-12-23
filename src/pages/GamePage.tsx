@@ -3,11 +3,13 @@ import {
   AlertCircle,
   ArrowLeft,
   CheckCircle2,
+  Dices,
   ExternalLink,
   Heart,
   Info,
   MapPin,
   RotateCcw,
+  UtensilsCrossed,
 } from 'lucide-react';
 import { FoodPhoto } from '../components/FoodPhoto';
 import { RouletteWheel } from '../components/RouletteWheel';
@@ -139,14 +141,12 @@ export function GamePage({
   const axisStep = balanceFlow.currentAxis;
 
   return (
-    <div className="min-h-full pb-28">
-      <header className="sticky top-0 z-20 border-b border-slate-200/70 bg-slate-50/92 px-4 pt-4 pb-3 backdrop-blur-md safe-pt dark:border-zinc-800/80 dark:bg-zinc-950/92">
+    <div className="min-h-full bg-bg pb-28">
+      <header className="sticky top-0 z-20 border-b border-divider bg-bg/95 px-4 pt-3 pb-2.5 backdrop-blur-sm safe-pt">
         <div className="flex items-center justify-between gap-2">
-          <div>
-            <h1 className="text-xl font-extrabold tracking-tight text-slate-900 dark:text-zinc-50">
-              밸런스 · 룰렛
-            </h1>
-            <p className="text-[11px] font-medium text-slate-500 dark:text-zinc-400">
+          <div className="min-w-0">
+            <h1 className="text-[19px] font-extrabold tracking-tight text-ink">밸런스 · 룰렛</h1>
+            <p className="mt-0.5 text-[11px] font-medium text-ink-muted">
               큰 갈래 → 스타일 → 가격으로 좁혀 랜덤 룰렛으로 결정해요
             </p>
           </div>
@@ -154,7 +154,7 @@ export function GamePage({
             <button
               type="button"
               onClick={handleResetBalance}
-              className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 transition active:scale-95 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+              className="inline-flex shrink-0 items-center gap-1 rounded-full border border-line bg-card px-3 py-1.5 text-xs font-semibold text-ink-sub transition active:scale-95"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               다시 고르기
@@ -162,7 +162,7 @@ export function GamePage({
           )}
         </div>
 
-        <div className="mt-3 grid grid-cols-3 gap-1.5 rounded-2xl bg-slate-200/70 p-1 dark:bg-zinc-900">
+        <div className="mt-2.5 grid grid-cols-3 gap-1 rounded-xl bg-surface p-1">
           {RADIUS_OPTIONS.map((option) => {
             const isSelected = radius === option.value;
             return (
@@ -171,10 +171,10 @@ export function GamePage({
                 type="button"
                 onClick={() => onChangeRadius(option.value)}
                 aria-pressed={isSelected}
-                className={`rounded-xl px-2 py-1.5 text-center text-[11px] font-bold transition ${
+                className={`rounded-lg px-2 py-1.5 text-center text-[11px] font-bold transition ${
                   isSelected
-                    ? 'bg-white text-orange-600 shadow-xs dark:bg-zinc-800 dark:text-orange-400'
-                    : 'text-slate-600 hover:text-slate-900 dark:text-zinc-400'
+                    ? 'bg-bg text-ink ring-1 ring-line'
+                    : 'text-ink-sub hover:text-ink'
                 }`}
               >
                 {option.label} ({option.distanceLabel})
@@ -187,15 +187,13 @@ export function GamePage({
       <main className="space-y-5 px-4 pt-4">
         {/* 3단계 밸런스 게임 카드 */}
         <section
-          className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-xs dark:border-zinc-800 dark:bg-zinc-900"
+          className="rounded-2xl border border-line bg-card p-4"
           aria-label="3단계 밸런스 게임"
         >
           <div className="mb-3 flex items-center justify-between gap-2">
-            <h2 className="text-sm font-extrabold text-slate-900 dark:text-zinc-50">
-              오늘의 밸런스 게임
-            </h2>
-            <span className="rounded-full bg-orange-100 px-2.5 py-0.5 text-[11px] font-bold text-orange-700 dark:bg-orange-500/20 dark:text-orange-300">
-              {isBalanceComplete ? '완료!' : `${currentStep} / 3단계`}
+            <h2 className="text-sm font-bold text-ink">오늘의 밸런스 게임</h2>
+            <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-[11px] font-bold text-accent-ink">
+              {isBalanceComplete ? '완료' : `${currentStep} / 3단계`}
             </span>
           </div>
 
@@ -203,12 +201,12 @@ export function GamePage({
             {[1, 2, 3].map((step) => (
               <div
                 key={step}
-                className={`h-1.5 rounded-full transition ${
+                className={`h-1 rounded-full transition ${
                   step < currentStep || isBalanceComplete
-                    ? 'bg-orange-500'
+                    ? 'bg-accent'
                     : step === currentStep
-                      ? 'bg-orange-300 dark:bg-orange-500/50'
-                      : 'bg-slate-200 dark:bg-zinc-800'
+                      ? 'bg-accent/40'
+                      : 'bg-surface'
                 }`}
               />
             ))}
@@ -216,12 +214,12 @@ export function GamePage({
 
           {balanceFlow.stage === 'frame' && (
             <div>
-              <p className="mb-2.5 text-center text-xs font-semibold text-slate-600 dark:text-zinc-300">
+              <p className="mb-2.5 text-center text-xs font-semibold text-ink-sub">
                 1단계 · 어떤 갈래가 당기세요?
               </p>
 
               {balanceFlow.frameCounts.length === 0 ? (
-                <p className="rounded-2xl bg-slate-50 px-3.5 py-4 text-center text-xs leading-relaxed text-slate-500 dark:bg-zinc-800/70 dark:text-zinc-400">
+                <p className="rounded-xl bg-surface px-3.5 py-4 text-center text-xs leading-relaxed text-ink-sub">
                   주변 반경에서 갈래를 분류할 수 있는 음식점을 찾지 못했어요. 반경을 넓히거나
                   아래 <strong>상관없어</strong>를 눌러 주세요.
                 </p>
@@ -231,7 +229,6 @@ export function GamePage({
                     <FrameTileCard
                       key={frame.id}
                       label={frame.label}
-                      emoji={frame.emoji}
                       count={count}
                       photoKey={frame.photoKey}
                       selected={selection.frame === frame.id}
@@ -244,7 +241,7 @@ export function GamePage({
               <button
                 type="button"
                 onClick={() => handleSelectFrame(null)}
-                className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-2.5 text-xs font-bold text-slate-600 transition active:scale-[0.99] hover:border-orange-300 hover:text-orange-600 dark:border-zinc-700 dark:bg-zinc-800/60 dark:text-zinc-300 dark:hover:border-orange-500/60 dark:hover:text-orange-300"
+                className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-line bg-bg px-4 py-2.5 text-xs font-semibold text-ink-sub transition active:scale-[0.99] hover:text-accent"
               >
                 상관없어 (전체 {nearbyRestaurants.length}곳)
               </button>
@@ -257,14 +254,14 @@ export function GamePage({
                 <button
                   type="button"
                   onClick={handleBackBalance}
-                  className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-600 transition active:scale-95 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300"
+                  className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2.5 py-1 text-[11px] font-semibold text-ink-sub transition active:scale-95"
                 >
                   <ArrowLeft className="h-3 w-3" /> 이전
                 </button>
-                <p className="flex-1 text-center text-xs font-semibold text-slate-600 dark:text-zinc-300">
+                <p className="flex-1 text-center text-xs font-semibold text-ink-sub">
                   2단계 · {axisStep.axis.question}
                 </p>
-                <span className="w-14 text-right text-[10px] font-semibold text-slate-400 dark:text-zinc-500">
+                <span className="w-14 text-right text-[10px] font-semibold text-ink-muted">
                   {balanceFlow.currentPlaces.length}곳 중
                 </span>
               </div>
@@ -272,19 +269,17 @@ export function GamePage({
               <div className="relative grid grid-cols-2 gap-2.5">
                 <VsImageCard
                   label={axisStep.axis.leftLabel}
-                  emoji={axisStep.axis.leftEmoji}
                   count={axisStep.counts.left.length}
                   photoKey={axisStep.axis.leftPhotoKey}
                   onClick={() => handleSelectStyle(axisStep.axis.id, 'left')}
                 />
                 <VsImageCard
                   label={axisStep.axis.rightLabel}
-                  emoji={axisStep.axis.rightEmoji}
                   count={axisStep.counts.right.length}
                   photoKey={axisStep.axis.rightPhotoKey}
                   onClick={() => handleSelectStyle(axisStep.axis.id, 'right')}
                 />
-                <span className="pointer-events-none absolute top-1/2 left-1/2 z-20 -translate-x-1/2 -translate-y-1/2 rounded-full bg-zinc-950/90 px-2 py-1 text-[11px] font-extrabold text-orange-400 ring-2 ring-white/80">
+                <span className="pointer-events-none absolute top-1/2 left-1/2 z-20 -translate-x-1/2 -translate-y-1/2 rounded-full bg-card px-2 py-1 text-[11px] font-extrabold text-accent ring-1 ring-line">
                   VS
                 </span>
               </div>
@@ -292,11 +287,11 @@ export function GamePage({
               <button
                 type="button"
                 onClick={() => handleSelectStyle(axisStep.axis.id, null)}
-                className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-2.5 text-xs font-bold text-slate-600 transition active:scale-[0.99] hover:border-orange-300 hover:text-orange-600 dark:border-zinc-700 dark:bg-zinc-800/60 dark:text-zinc-300 dark:hover:border-orange-500/60 dark:hover:text-orange-300"
+                className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-line bg-bg px-4 py-2.5 text-xs font-semibold text-ink-sub transition active:scale-[0.99] hover:text-accent"
               >
                 상관없어 ({balanceFlow.currentPlaces.length}곳 그대로)
               </button>
-              <p className="mt-1.5 text-center text-[10px] text-slate-400 dark:text-zinc-500">
+              <p className="mt-1.5 text-center text-[10px] text-ink-muted">
                 주변 후보에 양쪽이 모두 있을 때만 질문이 나와요 · 고르면 그쪽 후보만 남아요
               </p>
             </div>
@@ -308,11 +303,11 @@ export function GamePage({
                 <button
                   type="button"
                   onClick={handleBackBalance}
-                  className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-600 transition active:scale-95 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300"
+                  className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2.5 py-1 text-[11px] font-semibold text-ink-sub transition active:scale-95"
                 >
                   <ArrowLeft className="h-3 w-3" /> 이전
                 </button>
-                <p className="flex-1 text-center text-xs font-semibold text-slate-600 dark:text-zinc-300">
+                <p className="flex-1 text-center text-xs font-semibold text-ink-sub">
                   3단계 · 오늘 예산은?
                 </p>
                 <span className="w-14" />
@@ -320,7 +315,6 @@ export function GamePage({
 
               <div className="grid grid-cols-2 gap-2.5">
                 <PriceChoiceCard
-                  emoji="💸"
                   title="1만원 이하"
                   subtitle="10,000원 이하 메뉴"
                   count={balanceFlow.priceCounts.under10k}
@@ -328,7 +322,6 @@ export function GamePage({
                   onClick={() => handleSelectPriceTier('under_10k')}
                 />
                 <PriceChoiceCard
-                  emoji="💳"
                   title="1만원대 이상"
                   subtitle="10,000원 초과 메뉴"
                   count={balanceFlow.priceCounts.over10k}
@@ -336,25 +329,25 @@ export function GamePage({
                   onClick={() => handleSelectPriceTier('over_10k')}
                 />
               </div>
-              <p className="mt-2.5 text-center text-[11px] text-slate-500 dark:text-zinc-400">
+              <p className="mt-2.5 text-center text-[11px] text-ink-sub">
                 가격 정보가 없는 가게는 3단계 필터 결과에서 제외됩니다.
               </p>
             </div>
           )}
 
           {balanceFlow.stage === 'result' && (
-            <div className="rounded-2xl bg-orange-50/80 p-3.5 dark:bg-orange-500/10">
+            <div className="rounded-xl bg-accent-soft p-3.5">
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-orange-800 dark:text-orange-300">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-accent-ink">
                   <CheckCircle2 className="h-4 w-4" />
                   <span>선택 완료: {summaryLabels.join(' → ')}</span>
                 </div>
-                <span className="shrink-0 text-xs font-extrabold text-orange-600 dark:text-orange-400">
+                <span className="shrink-0 text-xs font-extrabold text-accent">
                   {balanceFlow.finalPlaces.length}곳
                 </span>
               </div>
               {balanceFlow.skippedPriceFilter && (
-                <p className="mt-2 rounded-xl bg-sky-50 px-3 py-2 text-[11px] leading-relaxed text-sky-800 dark:bg-sky-500/15 dark:text-sky-300">
+                <p className="mt-2 rounded-lg bg-info-soft px-3 py-2 text-[11px] leading-relaxed text-info-ink">
                   가격 정보가 없는 가게만 있어 가격 필터를 건너뛰고 추천합니다
                 </p>
               )}
@@ -362,14 +355,14 @@ export function GamePage({
                 <button
                   type="button"
                   onClick={handleBackBalance}
-                  className="inline-flex items-center gap-1 text-xs font-bold text-slate-600 underline underline-offset-2 dark:text-zinc-300"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-ink-sub underline underline-offset-2"
                 >
                   <ArrowLeft className="h-3 w-3" /> 이전 단계
                 </button>
                 <button
                   type="button"
                   onClick={handleResetBalance}
-                  className="text-xs font-bold text-orange-700 underline underline-offset-2 dark:text-orange-300"
+                  className="text-xs font-semibold text-accent underline underline-offset-2"
                 >
                   조건 다시 고르기
                 </button>
@@ -378,11 +371,11 @@ export function GamePage({
           )}
 
           {summaryLabels.length > 0 && !isBalanceComplete && (
-            <div className="mt-3 flex flex-wrap gap-1.5 border-t border-slate-100 pt-3 dark:border-zinc-800">
+            <div className="mt-3 flex flex-wrap gap-1.5 border-t border-divider pt-3">
               {summaryLabels.map((label) => (
                 <span
                   key={label}
-                  className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:bg-zinc-800 dark:text-zinc-200"
+                  className="rounded-full bg-surface px-2.5 py-1 text-[11px] font-semibold text-ink-sub"
                 >
                   {label}
                 </span>
@@ -394,10 +387,8 @@ export function GamePage({
         {/* 룰렛 대상 선택 */}
         <section aria-label="룰렛 대상 선택">
           <div className="mb-2 flex items-center justify-between">
-            <h2 className="text-sm font-extrabold text-slate-900 dark:text-zinc-50">
-              룰렛 대상 선택
-            </h2>
-            <span className="text-[11px] text-slate-500 dark:text-zinc-400">
+            <h2 className="text-sm font-bold text-ink">룰렛 대상 선택</h2>
+            <span className="text-[11px] text-ink-muted">
               {source === 'keep'
                 ? '저장한 전체 기준'
                 : `${currentRadiusOption?.label} (${currentRadiusOption?.distanceLabel}) 기준`}
@@ -430,7 +421,7 @@ export function GamePage({
           </div>
 
           {source === 'balance' && balanceFlow.skippedPriceFilter && (
-            <div className="mt-2.5 flex items-start gap-2 rounded-2xl bg-sky-50 px-3.5 py-2.5 text-xs leading-relaxed text-sky-800 dark:bg-sky-500/15 dark:text-sky-300">
+            <div className="mt-2.5 flex items-start gap-2 rounded-xl bg-info-soft px-3.5 py-2.5 text-xs leading-relaxed text-info-ink">
               <Info className="mt-0.5 h-4 w-4 shrink-0" />
               <span>가격 정보가 없는 가게만 있어 가격 필터를 건너뛰고 추천합니다</span>
             </div>
@@ -439,7 +430,7 @@ export function GamePage({
           {source === 'balance' &&
             balanceFlow.priceApplied &&
             balanceFlow.excludedUnknownPriceCount > 0 && (
-              <div className="mt-2.5 flex items-start gap-2 rounded-2xl bg-amber-50 px-3.5 py-2.5 text-xs leading-relaxed text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
+              <div className="mt-2.5 flex items-start gap-2 rounded-xl bg-warn-soft px-3.5 py-2.5 text-xs leading-relaxed text-warn-ink">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>
                   <strong>가격 정보가 없는 가게는 제외됨</strong> (현재 조건에서{' '}
@@ -453,14 +444,14 @@ export function GamePage({
         {/* 결과 영역: 미완료 안내 / 0곳 / 1곳 / 2곳 이상(룰렛) */}
         <section aria-label="룰렛 실행 및 결과">
           {source === 'balance' && !isBalanceComplete ? (
-            <div className="rounded-3xl border border-dashed border-slate-300 bg-white px-5 py-10 text-center dark:border-zinc-700 dark:bg-zinc-900">
-              <p className="text-4xl" aria-hidden="true">
-                🎯
-              </p>
-              <h3 className="mt-3 text-base font-extrabold text-slate-900 dark:text-zinc-50">
+            <div className="rounded-2xl border border-dashed border-line bg-card px-5 py-10 text-center">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-surface text-ink-muted">
+                <Dices className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <h3 className="mt-3 text-base font-bold text-ink">
                 위에서 갈래를 고르면 후보가 모여요
               </h3>
-              <p className="mt-1.5 text-xs leading-relaxed text-slate-500 dark:text-zinc-400">
+              <p className="mt-1.5 text-xs leading-relaxed text-ink-sub">
                 1단계 갈래 → 2단계 스타일 → 3단계 가격 순서로 좁히면 룰렛 후보가 채워져요.
                 <br />
                 <strong>전체 주변</strong>이나 <strong>내 KEEP</strong>도 바로 돌려볼 수 있어요.
@@ -469,21 +460,19 @@ export function GamePage({
                 <button
                   type="button"
                   onClick={() => setSource('all')}
-                  className="rounded-full bg-orange-500 px-4 py-2.5 text-xs font-bold text-white"
+                  className="rounded-full bg-accent px-4 py-2.5 text-xs font-bold text-white"
                 >
                   전체 주변으로 돌리기
                 </button>
               </div>
             </div>
           ) : targetRestaurants.length === 0 ? (
-            <div className="rounded-3xl border border-dashed border-slate-300 bg-white px-5 py-10 text-center dark:border-zinc-700 dark:bg-zinc-900">
-              <p className="text-4xl" aria-hidden="true">
-                😢
-              </p>
-              <h3 className="mt-3 text-base font-extrabold text-slate-900 dark:text-zinc-50">
-                조건에 맞는 식당이 없어요
-              </h3>
-              <p className="mt-1.5 text-xs leading-relaxed text-slate-500 dark:text-zinc-400">
+            <div className="rounded-2xl border border-dashed border-line bg-card px-5 py-10 text-center">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-surface text-ink-muted">
+                <UtensilsCrossed className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <h3 className="mt-3 text-base font-bold text-ink">조건에 맞는 식당이 없어요</h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-ink-sub">
                 {source === 'keep'
                   ? '아직 KEEP 보관함에 저장된 식당이 없어요. 홈이나 릴스에서 하트를 눌러 저장해 보세요.'
                   : '선택한 조건을 바꾸거나 전체 주변 식당으로 룰렛을 돌려 보세요.'}
@@ -494,14 +483,14 @@ export function GamePage({
                     <button
                       type="button"
                       onClick={handleBackBalance}
-                      className="rounded-full border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+                      className="rounded-full border border-line bg-bg px-4 py-2.5 text-xs font-bold text-ink-sub"
                     >
                       이전 단계
                     </button>
                     <button
                       type="button"
                       onClick={handleResetBalance}
-                      className="rounded-full bg-slate-900 px-4 py-2.5 text-xs font-bold text-white dark:bg-zinc-100 dark:text-zinc-900"
+                      className="rounded-full bg-surface px-4 py-2.5 text-xs font-bold text-ink"
                     >
                       조건 다시 고르기
                     </button>
@@ -510,7 +499,7 @@ export function GamePage({
                 <button
                   type="button"
                   onClick={() => setSource('all')}
-                  className="rounded-full bg-orange-500 px-4 py-2.5 text-xs font-bold text-white"
+                  className="rounded-full bg-accent px-4 py-2.5 text-xs font-bold text-white"
                 >
                   전체 주변으로 돌리기
                 </button>
@@ -566,34 +555,30 @@ function TileImage({ photoKey }: { photoKey: FoodPhotoKey }) {
 
 interface FrameTileCardProps {
   label: string;
-  emoji: string;
   count: number;
   photoKey: FoodPhotoKey;
   selected: boolean;
   onClick: () => void;
 }
 
-function FrameTileCard({ label, emoji, count, photoKey, selected, onClick }: FrameTileCardProps) {
+function FrameTileCard({ label, count, photoKey, selected, onClick }: FrameTileCardProps) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-pressed={selected}
-      className={`group relative flex h-24 flex-col justify-end overflow-hidden rounded-2xl text-left shadow-xs transition active:scale-[0.98] ${
-        selected ? 'ring-2 ring-orange-500 ring-offset-2 dark:ring-offset-zinc-900' : ''
+      className={`group relative flex h-24 flex-col justify-end overflow-hidden rounded-xl border text-left transition active:scale-[0.98] ${
+        selected ? 'border-accent ring-2 ring-accent' : 'border-line'
       }`}
     >
       <TileImage photoKey={photoKey} />
       <div
-        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-black/5"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/5"
         aria-hidden="true"
       />
       <div className="relative z-10 p-2.5 text-white">
-        <p className="text-xs leading-none" aria-hidden="true">
-          {emoji}
-        </p>
-        <p className="mt-1 text-sm leading-tight font-extrabold drop-shadow-xs">{label}</p>
-        <p className="mt-0.5 text-[11px] leading-none font-bold text-orange-200">{count}곳</p>
+        <p className="text-sm leading-tight font-bold">{label}</p>
+        <p className="mt-0.5 text-[11px] leading-none font-semibold text-white/80">{count}곳</p>
       </div>
     </button>
   );
@@ -601,30 +586,26 @@ function FrameTileCard({ label, emoji, count, photoKey, selected, onClick }: Fra
 
 interface VsImageCardProps {
   label: string;
-  emoji: string;
   count: number;
   photoKey: FoodPhotoKey;
   onClick: () => void;
 }
 
-function VsImageCard({ label, emoji, count, photoKey, onClick }: VsImageCardProps) {
+function VsImageCard({ label, count, photoKey, onClick }: VsImageCardProps) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="group relative flex aspect-[4/5] flex-col justify-end overflow-hidden rounded-2xl text-left shadow-xs transition active:scale-[0.98]"
+      className="group relative flex aspect-[4/5] flex-col justify-end overflow-hidden rounded-xl border border-line text-left transition active:scale-[0.98]"
     >
       <TileImage photoKey={photoKey} />
       <div
-        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/92 via-black/35 to-transparent"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent"
         aria-hidden="true"
       />
       <div className="relative z-10 p-3 text-white">
-        <p className="text-lg leading-none" aria-hidden="true">
-          {emoji}
-        </p>
-        <p className="mt-1.5 text-base leading-tight font-extrabold drop-shadow-xs">{label}</p>
-        <p className="mt-1 inline-flex rounded-full bg-orange-500/95 px-2 py-0.5 text-[11px] leading-none font-bold text-white">
+        <p className="text-base leading-tight font-bold">{label}</p>
+        <p className="mt-1 inline-flex rounded-full bg-white/20 px-2 py-0.5 text-[11px] leading-none font-semibold backdrop-blur-sm">
           {count}곳
         </p>
       </div>
@@ -633,7 +614,6 @@ function VsImageCard({ label, emoji, count, photoKey, onClick }: VsImageCardProp
 }
 
 interface PriceChoiceCardProps {
-  emoji: string;
   title: string;
   subtitle: string;
   count: number;
@@ -641,31 +621,22 @@ interface PriceChoiceCardProps {
   onClick: () => void;
 }
 
-function PriceChoiceCard({
-  emoji,
-  title,
-  subtitle,
-  count,
-  photoKey,
-  onClick,
-}: PriceChoiceCardProps) {
+function PriceChoiceCard({ title, subtitle, count, photoKey, onClick }: PriceChoiceCardProps) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="group relative flex h-28 flex-col justify-end overflow-hidden rounded-2xl text-left shadow-xs transition active:scale-[0.98]"
+      className="group relative flex h-28 flex-col justify-end overflow-hidden rounded-xl border border-line text-left transition active:scale-[0.98]"
     >
       <TileImage photoKey={photoKey} />
       <div
-        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/92 via-black/45 to-black/10"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/10"
         aria-hidden="true"
       />
       <div className="relative z-10 p-3 text-white">
-        <p className="text-[11px] font-bold text-orange-200">
-          {emoji} {count}곳
-        </p>
-        <p className="mt-0.5 text-sm leading-tight font-extrabold drop-shadow-xs">{title}</p>
-        <p className="mt-0.5 text-[10px] leading-tight font-medium text-white/85">{subtitle}</p>
+        <p className="text-[11px] font-semibold text-white/80">{count}곳</p>
+        <p className="mt-0.5 text-sm leading-tight font-bold">{title}</p>
+        <p className="mt-0.5 text-[10px] leading-tight font-medium text-white/75">{subtitle}</p>
       </div>
     </button>
   );
@@ -684,14 +655,14 @@ function SourceTabButton({ active, label, count, onClick }: SourceTabButtonProps
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`rounded-2xl px-2 py-2.5 text-center transition active:scale-[0.98] ${
+      className={`rounded-xl px-2 py-2.5 text-center transition active:scale-[0.98] ${
         active
-          ? 'bg-slate-900 text-white shadow-xs dark:bg-orange-500 dark:text-white'
-          : 'border border-slate-200 bg-white text-slate-700 hover:border-slate-300 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300'
+          ? 'bg-accent text-white'
+          : 'border border-line bg-card text-ink-sub'
       }`}
     >
       <div className="text-xs font-bold">{label}</div>
-      <div className={`mt-0.5 text-[11px] font-semibold ${active ? 'opacity-90' : 'text-orange-600 dark:text-orange-400'}`}>
+      <div className={`mt-0.5 text-[11px] font-semibold ${active ? 'text-white/90' : 'text-accent'}`}>
         {count}곳
       </div>
     </button>
@@ -718,10 +689,10 @@ function SingleWinnerCard({
   onSwitchToAll,
 }: SingleWinnerCardProps) {
   return (
-    <div className="rounded-3xl border border-orange-200 bg-white p-5 shadow-sm dark:border-orange-500/40 dark:bg-zinc-900">
+    <div className="rounded-2xl border border-line bg-card p-5">
       <div className="flex items-center justify-between gap-2">
-        <span className="rounded-full bg-orange-100 px-3 py-1 text-xs font-extrabold text-orange-700 dark:bg-orange-500/20 dark:text-orange-300">
-          후보가 1곳이라 바로 확정 추천!
+        <span className="rounded-full bg-accent-soft px-3 py-1 text-xs font-bold text-accent-ink">
+          후보가 1곳이라 바로 확정 추천
         </span>
       </div>
 
@@ -729,27 +700,23 @@ function SingleWinnerCard({
         <FoodPhoto
           restaurant={restaurant}
           loading="eager"
-          className="h-18 w-18 shrink-0 rounded-2xl object-cover shadow-inner"
+          className="h-18 w-18 shrink-0 rounded-xl object-cover"
         />
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-medium text-slate-500 dark:text-zinc-400">
-            {restaurant.foodCategory}
-          </p>
-          <h3 className="truncate text-lg font-extrabold text-slate-900 dark:text-zinc-50">
-            {restaurant.name}
-          </h3>
+          <p className="text-[11px] font-medium text-ink-muted">{restaurant.foodCategory}</p>
+          <h3 className="truncate text-lg font-bold text-ink">{restaurant.name}</h3>
           {restaurant.signatureMenu?.trim() && (
-            <p className="mt-0.5 truncate text-xs text-slate-600 dark:text-zinc-300">
+            <p className="mt-0.5 truncate text-xs text-ink-sub">
               대표: {restaurant.signatureMenu}
             </p>
           )}
           <div className="mt-1 flex flex-wrap items-center gap-x-2 text-xs">
-            <span className="inline-flex items-center gap-0.5 font-semibold text-orange-600 dark:text-orange-400">
+            <span className="inline-flex items-center gap-0.5 font-semibold text-accent">
               <MapPin className="h-3.5 w-3.5" />
               도보 {restaurant.walkMinutes}분 ({formatDistance(restaurant.distanceMeters)})
             </span>
             {restaurant.price !== null && (
-              <span className="font-bold text-slate-900 dark:text-zinc-100">
+              <span className="font-bold text-ink">
                 {restaurant.price.toLocaleString('ko-KR')}원
               </span>
             )}
@@ -761,10 +728,8 @@ function SingleWinnerCard({
         <button
           type="button"
           onClick={() => onToggleKeep(restaurant.id)}
-          className={`flex items-center justify-center gap-1 rounded-xl px-2 py-2.5 text-xs font-bold transition ${
-            isKept
-              ? 'bg-rose-500 text-white'
-              : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-zinc-800 dark:text-zinc-200'
+          className={`flex items-center justify-center gap-1 rounded-lg px-2 py-2.5 text-xs font-bold transition ${
+            isKept ? 'bg-heart text-white' : 'bg-surface text-ink-sub hover:text-ink'
           }`}
         >
           <Heart className="h-3.5 w-3.5" fill={isKept ? 'currentColor' : 'none'} />
@@ -773,7 +738,7 @@ function SingleWinnerCard({
         <button
           type="button"
           onClick={() => onSelectRestaurant(restaurant)}
-          className="flex items-center justify-center gap-1 rounded-xl bg-slate-900 px-2 py-2.5 text-xs font-bold text-white dark:bg-zinc-100 dark:text-zinc-900"
+          className="flex items-center justify-center gap-1 rounded-lg bg-accent px-2 py-2.5 text-xs font-bold text-white transition hover:bg-accent-hover"
         >
           <Info className="h-3.5 w-3.5" />
           상세보기
@@ -782,19 +747,19 @@ function SingleWinnerCard({
           href={buildNaverMapUrl(restaurant)}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center justify-center gap-1 rounded-xl bg-[#03C75A] px-2 py-2.5 text-xs font-bold text-white"
+          className="flex items-center justify-center gap-1 rounded-lg bg-[#03C75A] px-2 py-2.5 text-xs font-bold text-white"
         >
           길찾기
           <ExternalLink className="h-3 w-3" />
         </a>
       </div>
 
-      <div className="mt-3 flex justify-center gap-3 border-t border-slate-100 pt-3 text-xs dark:border-zinc-800">
+      <div className="mt-3 flex justify-center gap-3 border-t border-divider pt-3 text-xs">
         {isBalanceMode && (
           <button
             type="button"
             onClick={onReset}
-            className="font-semibold text-slate-600 underline underline-offset-2 dark:text-zinc-300"
+            className="font-semibold text-ink-sub underline underline-offset-2"
           >
             조건 다시 고르기
           </button>
@@ -802,7 +767,7 @@ function SingleWinnerCard({
         <button
           type="button"
           onClick={onSwitchToAll}
-          className="font-semibold text-orange-600 underline underline-offset-2 dark:text-orange-400"
+          className="font-semibold text-accent underline underline-offset-2"
         >
           전체 주변으로 돌리기
         </button>
