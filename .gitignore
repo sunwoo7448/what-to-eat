@@ -26,13 +26,22 @@ pnpm-debug.log*
 .DS_Store
 Thumbs.db
 
-# Android / Capacitor 빌드 산출물·서명키 (비밀값·키 포함 가능 — Git 커밋 금지)
+# Android / Capacitor 빌드 산출물·서명키·생성물 (비밀값·키 포함 가능 — Git 커밋 금지)
 *.apk
 *.aab
 *.jks
 *.keystore
 local.properties
+android/local.properties
+# 카카오 REST API 키가 주입된 웹 번들 · cap sync 생성물 (절대 커밋 금지)
 android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+# Gradle 빌드 산출물·캐시·생성 플러그인 모듈
+android/app/build/
+android/build/
+android/.gradle/
+android/capacitor-cordova-android-plugins/
 
 # AI / 로컬 백업·인증 파일 (비밀값 보호)
 *.pem
