@@ -1,6 +1,7 @@
-import type { Category, Restaurant } from '../types';
+import type { Category, PlaceSearchResult, RecentLocation, Restaurant } from '../types';
 import {
   LAST_KNOWN_LOCATION_KEY,
+  isValidCoordinates,
   parseLastKnownLocation,
   type LastKnownLocation,
 } from './location';
@@ -9,6 +10,9 @@ const KEEP_STORAGE_KEY = 'what_to_eat_keep_ids_v1';
 export const KEEP_SNAPSHOTS_STORAGE_KEY = 'what_to_eat_keep_snapshots_v1';
 const CUSTOM_CATEGORIES_STORAGE_KEY = 'what_to_eat_custom_categories_v1';
 const LOCATION_DECISION_KEY = 'what_to_eat_location_decision_v1';
+/** 사용자가 검색 결과에서 고른 최근 위치 목록 (최신순, 최대 5개) */
+export const RECENT_LOCATIONS_STORAGE_KEY = 'what_to_eat_recent_locations_v1';
+export const MAX_RECENT_LOCATIONS = 5;
 
 export type KeepSnapshots = Record<string, Restaurant>;
 
@@ -207,4 +211,127 @@ export function saveLastKnownLocation(location: LastKnownLocation): void {
   } catch {
     // 저장 공간 제한 등 예외 시 앱 흐름 유지
   }
+}
+
+function isValidRecentLocation(value: unknown): value is RecentLocation {
+  if (typeof value !== 'object' || value === null) return false;
+  const item = value as Record<string, unknown>;
+  const coords = item.coords as Record<string, unknown> | undefined;
+  if (typeof item.id !== 'string' || typeof item.name !== 'string') return false;
+  if (item.name.trim().length === 0) return false;
+  if (typeof item.address !== 'string' || typeof item.category !== 'string') return false;
+  if (typeof item.savedAt !== 'number' || !Number.isFinite(item.savedAt)) return false;
+  if (typeof coords !== 'object' || coords === null) return false;
+  const lat = coords.lat;
+  const lng = coords.lng;
+  if (typeof lat !== 'number' || typeof lng !== 'number') return false;
+  return isValidCoordinates(lat, lng);
+}
+
+function recentNameKey(name: string): string {
+  return name.trim().toLowerCase();
+}
+
+function recentCoordKey(coords: { lat: number; lng: number }): string {
+  return `${coords.lat.toFixed(5)},${coords.lng.toFixed(5)}`;
+}
+
+/**
+ * 최근 검색 위치를 최신순으로 정리합니다.
+ * - 같은 이름 또는 같은 좌표(소수점 5자리), 같은 id 항목은 먼저 나온 것만 유지해 중복을 제거합니다.
+ * - 최대 MAX_RECENT_LOCATIONS(5)개까지만 남깁니다.
+ */
+export function normalizeRecentLocations(list: RecentLocation[]): RecentLocation[] {
+  const result: RecentLocation[] = [];
+  const seenIds = new Set<string>();
+  const seenNames = new Set<string>();
+  const seenCoords = new Set<string>();
+  for (const item of list) {
+    if (!isValidRecentLocation(item)) continue;
+    const idKey = item.id.trim();
+    const nameKey = recentNameKey(item.name);
+    const coordKey = recentCoordKey(item.coords);
+    if (!idKey || seenIds.has(idKey) || seenNames.has(nameKey) || seenCoords.has(coordKey)) {
+      continue;
+    }
+    seenIds.add(idKey);
+    seenNames.add(nameKey);
+    seenCoords.add(coordKey);
+    result.push({
+      id: idKey,
+      name: item.name.trim(),
+      address: item.address.trim(),
+      coords: { lat: item.coords.lat, lng: item.coords.lng },
+      category: item.category.trim(),
+      savedAt: item.savedAt,
+    });
+    if (result.length >= MAX_RECENT_LOCATIONS) break;
+  }
+  return result;
+}
+
+/** localStorage 문자열을 최근 검색 위치 목록으로 안전하게 복원합니다(최신순·중복 제거·최대 5개). */
+export function parseRecentLocations(raw: string | null): RecentLocation[] {
+  if (!raw) return [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    const valid = parsed.filter(isValidRecentLocation);
+    const sorted = [...valid].sort((a, b) => b.savedAt - a.savedAt);
+    return normalizeRecentLocations(sorted);
+  } catch {
+    return [];
+  }
+}
+
+export function loadRecentLocations(): RecentLocation[] {
+  try {
+    return parseRecentLocations(localStorage.getItem(RECENT_LOCATIONS_STORAGE_KEY));
+  } catch {
+    return [];
+  }
+}
+
+export function saveRecentLocations(locations: RecentLocation[]): void {
+  try {
+    localStorage.setItem(
+      RECENT_LOCATIONS_STORAGE_KEY,
+      JSON.stringify(normalizeRecentLocations(locations)),
+    );
+  } catch {
+    // 저장 공간 제한 등 예외 시 앱 흐름 유지
+  }
+}
+
+/**
+ * 검색 결과 1건을 최근 검색 목록 맨 앞에 추가합니다.
+ * 같은 이름·좌표의 기존 항목은 제거되고 최대 5개까지만 유지됩니다.
+ */
+export function addRecentLocation(
+  list: RecentLocation[],
+  place: PlaceSearchResult,
+  savedAt: number = Date.now(),
+): RecentLocation[] {
+  const entry: RecentLocation = {
+    id: place.id.trim() || `place_${recentCoordKey(place.coords)}`,
+    name: place.name.trim(),
+    address: place.address.trim(),
+    coords: { lat: place.coords.lat, lng: place.coords.lng },
+    category: place.category.trim(),
+    savedAt,
+  };
+  const nameKey = recentNameKey(entry.name);
+  const coordKey = recentCoordKey(entry.coords);
+  const rest = list.filter(
+    (item) =>
+      item.id.trim() !== entry.id &&
+      recentNameKey(item.name) !== nameKey &&
+      recentCoordKey(item.coords) !== coordKey,
+  );
+  return normalizeRecentLocations([entry, ...rest]);
+}
+
+/** 최근 검색 목록에서 해당 id 항목을 제거합니다. */
+export function removeRecentLocation(list: RecentLocation[], id: string): RecentLocation[] {
+  return list.filter((item) => item.id !== id);
 }

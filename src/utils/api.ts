@@ -1,5 +1,12 @@
 import { SAMPLE_RESTAURANTS } from '../data/restaurants';
-import type { BrothType, Coordinates, Restaurant, StapleType, WalkRadius } from '../types';
+import type {
+  BrothType,
+  Coordinates,
+  PlaceSearchResult,
+  Restaurant,
+  StapleType,
+  WalkRadius,
+} from '../types';
 import { parseRegionNameFromCoord2RegionCode } from './location';
 
 export interface FetchRestaurantsParams {
@@ -15,12 +22,15 @@ export interface RestaurantDataSource {
 }
 
 const KAKAO_CATEGORY_SEARCH_URL = 'https://dapi.kakao.com/v2/local/search/category.json';
+const KAKAO_KEYWORD_SEARCH_URL = 'https://dapi.kakao.com/v2/local/search/keyword.json';
+const KAKAO_ADDRESS_SEARCH_URL = 'https://dapi.kakao.com/v2/local/search/address.json';
 const KAKAO_REGION_CODE_URL = 'https://dapi.kakao.com/v2/local/geo/coord2regioncode.json';
 const KAKAO_CATEGORY_GROUP_CODE = 'FD6';
 const KAKAO_MAX_PAGES = 3;
 const KAKAO_PAGE_SIZE = 15;
 const KAKAO_TIMEOUT_MS = 8000;
 const KAKAO_CACHE_TTL_MS = 5 * 60 * 1000;
+const KAKAO_PLACE_SEARCH_SIZE = 8;
 
 interface KakaoCategoryDocument {
   id: string;
@@ -423,6 +433,193 @@ async function fetchKakaoCategoryPage(
   } finally {
     clearTimeout(timeoutId);
   }
+}
+
+interface KakaoKeywordDocument {
+  id?: unknown;
+  place_name?: unknown;
+  category_group_name?: unknown;
+  road_address_name?: unknown;
+  address_name?: unknown;
+  x?: unknown;
+  y?: unknown;
+}
+
+interface KakaoAddressDocument {
+  address_name?: unknown;
+  road_address_name?: unknown;
+  x?: unknown;
+  y?: unknown;
+}
+
+export interface PlaceSearchOutcome {
+  results: PlaceSearchResult[];
+  /** 실패 시 고정 사유 문자열(API 키·요청 URL·헤더는 절대 포함하지 않음), 성공·결과 없음이면 null */
+  errorReason: string | null;
+}
+
+function toCoordinate(rawX: unknown, rawY: unknown): Coordinates | null {
+  if (typeof rawX !== 'string' && typeof rawX !== 'number') return null;
+  if (typeof rawY !== 'string' && typeof rawY !== 'number') return null;
+  const lat = Number(rawY);
+  const lng = Number(rawX);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+  if (lat === 0 && lng === 0) return null;
+  return { lat, lng };
+}
+
+function trimmedString(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+/**
+ * 카카오 로컬 키워드 검색(`/v2/local/search/keyword.json`) 응답을 PlaceSearchResult[]로 변환합니다.
+ * - `id`: 카카오 장소 id, `name`: `place_name`, `address`: `road_address_name || address_name`,
+ *   `coords`: `{ lat: Number(y), lng: Number(x) }`, `category`: `category_group_name || ''`
+ * - 형식이 어긋난 문서·좌표는 조용히 건너뜁니다.
+ */
+export function parseKakaoKeywordResponse(data: unknown): PlaceSearchResult[] {
+  if (typeof data !== 'object' || data === null) return [];
+  const documents = (data as { documents?: unknown }).documents;
+  if (!Array.isArray(documents)) return [];
+
+  const results: PlaceSearchResult[] = [];
+  for (const raw of documents) {
+    if (typeof raw !== 'object' || raw === null) continue;
+    const doc = raw as KakaoKeywordDocument;
+    const name = trimmedString(doc.place_name);
+    const coords = toCoordinate(doc.x, doc.y);
+    if (!name || !coords) continue;
+    const id = trimmedString(doc.id) || `place_${coords.lat.toFixed(5)}_${coords.lng.toFixed(5)}_${name}`;
+    results.push({
+      id,
+      name,
+      address: trimmedString(doc.road_address_name) || trimmedString(doc.address_name),
+      coords,
+      category: trimmedString(doc.category_group_name),
+    });
+  }
+  return results;
+}
+
+/**
+ * 카카오 로컬 주소 검색(`/v2/local/search/address.json`) 응답을 PlaceSearchResult[]로 변환합니다.
+ * 키워드 검색 결과가 0건일 때 "창동로 123" 같은 도로명·지번 주소를 보조 조회하는 용도입니다.
+ * - `name`: `road_address_name || address_name`, `address`: 지번 주소(`address_name`, 도로명과 같으면 빈 문자열)
+ */
+export function parseKakaoAddressResponse(data: unknown): PlaceSearchResult[] {
+  if (typeof data !== 'object' || data === null) return [];
+  const documents = (data as { documents?: unknown }).documents;
+  if (!Array.isArray(documents)) return [];
+
+  const results: PlaceSearchResult[] = [];
+  const seen = new Set<string>();
+  for (const raw of documents) {
+    if (typeof raw !== 'object' || raw === null) continue;
+    const doc = raw as KakaoAddressDocument;
+    const jibeon = trimmedString(doc.address_name);
+    const road = trimmedString(doc.road_address_name);
+    const name = road || jibeon;
+    const coords = toCoordinate(doc.x, doc.y);
+    if (!name || !coords) continue;
+    const id = `addr_${coords.lat.toFixed(5)}_${coords.lng.toFixed(5)}_${name}`;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    results.push({
+      id,
+      name,
+      address: jibeon && jibeon !== name ? jibeon : '',
+      coords,
+      category: '',
+    });
+  }
+  return results;
+}
+
+async function fetchKakaoJson(apiKey: string, url: string): Promise<unknown> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), KAKAO_TIMEOUT_MS);
+  try {
+    const response = await fetch(url, {
+      method: 'GET',
+      // 보안: Authorization 헤더에는 API 키가 들어가므로 요청 URL·헤더·키를 로그나 오류 메시지에 남기지 않습니다.
+      headers: {
+        Authorization: `KakaoAK ${apiKey}`,
+      },
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      throw new KakaoApiError(toHttpErrorReason(response.status));
+    }
+    return await response.json();
+  } catch (error) {
+    // 보안: 원본 오류에는 요청 URL/헤더가 섞일 수 있으므로 고정 사유 문자열만 사용합니다.
+    if (error instanceof KakaoApiError) throw error;
+    if ((error as { name?: string } | null)?.name === 'AbortError') {
+      throw new KakaoApiError('응답 시간 초과');
+    }
+    throw new KakaoApiError('네트워크 오류');
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
+/**
+ * 지역·역·주소를 카카오 로컬 **키워드 검색**(`/v2/local/search/keyword.json`, size=8)으로 찾습니다.
+ * - 키워드 결과가 0건이면 카카오 **주소 검색**(`/v2/local/search/address.json`)을 한 번 자동 보조 조회해
+ *   "창동로 123" 같은 도로명·지번 주소도 찾을 수 있게 합니다.
+ * - VITE_KAKAO_REST_API_KEY가 없거나 예시 값이면 요청 없이 빈 배열 + 'API 키 없음'.
+ * - HTTP/네트워크/시간 초과(8초)/형식 오류 시에도 throw하지 않고 빈 배열 + 고정 사유 errorReason을 돌려줍니다.
+ * - 보안: errorReason·반환값 어디에도 API 키·Authorization 헤더·요청 URL을 포함하지 않습니다.
+ */
+export async function searchLocationWithStatus(query: string): Promise<PlaceSearchOutcome> {
+  const q = query.trim();
+  if (!q) return { results: [], errorReason: null };
+
+  const apiKey = getKakaoRestApiKey();
+  if (!apiKey) return { results: [], errorReason: 'API 키 없음' };
+
+  try {
+    const keywordParams = new URLSearchParams({
+      query: q,
+      size: String(KAKAO_PLACE_SEARCH_SIZE),
+    });
+    const keywordData = await fetchKakaoJson(
+      apiKey,
+      `${KAKAO_KEYWORD_SEARCH_URL}?${keywordParams.toString()}`,
+    );
+    const keywordResults = parseKakaoKeywordResponse(keywordData);
+    if (keywordResults.length > 0) {
+      return { results: keywordResults, errorReason: null };
+    }
+
+    // 키워드 검색 결과가 없을 때만 주소 검색 1회 보조 조회
+    const addressParams = new URLSearchParams({
+      query: q,
+      size: String(KAKAO_PLACE_SEARCH_SIZE),
+    });
+    const addressData = await fetchKakaoJson(
+      apiKey,
+      `${KAKAO_ADDRESS_SEARCH_URL}?${addressParams.toString()}`,
+    );
+    return { results: parseKakaoAddressResponse(addressData), errorReason: null };
+  } catch (error) {
+    return {
+      results: [],
+      errorReason: error instanceof KakaoApiError ? error.reason : '네트워크 오류',
+    };
+  }
+}
+
+/**
+ * 지역·역·주소(예: 창동역, 홍대입구역, 성수동)를 카카오 로컬 키워드 검색으로 찾습니다.
+ * 키워드 결과가 0건이면 주소 검색 API로 한 번 더 보조 조회합니다.
+ * 오류 시 빈 배열을 돌려주며, 사유가 필요하면 `searchLocationWithStatus`를 사용합니다.
+ */
+export async function searchLocationByKeyword(query: string): Promise<PlaceSearchResult[]> {
+  const outcome = await searchLocationWithStatus(query);
+  return outcome.results;
 }
 
 /**
