@@ -2,7 +2,7 @@
 /**
  * 자동 비밀값 점검 스크립트 (scripts/check-secrets.mjs)
  *
- * - 외부 패키지 의존성 0개: Node.js built-in 모듈만 사용해 Windows/macOS/Linux/Antigravity 어디서나 동작합니다.
+ * - 외부 패키지 의존성 0개: Node.js built-in 모듈만 사용해 Windows/macOS/Linux 어디서나 동작합니다.
  * - Git 추적 대상 파일(`git ls-files`)만 검사합니다. (.env처럼 추적되지 않은 파일은 읽지 않습니다.)
  * - 비밀값이 의심되면 종료 코드 1로 차단합니다.
  * - 보안: 실제 값(키·토큰)은 절대 출력하지 않고 파일명·줄번호·규칙명만 출력합니다.
