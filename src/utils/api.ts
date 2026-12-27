@@ -379,7 +379,7 @@ export function mapKakaoDocumentToRestaurant(doc: KakaoCategoryDocument): Restau
     address: doc.road_address_name || doc.address_name || '',
     lat: Number(doc.y),
     lng: Number(doc.x),
-    description: '카카오맵에서 메뉴·영업시간 확인',
+    description: '네이버 지도에서 메뉴·가격·영업시간 확인',
     tags: inferTags(rule.tags, searchableText),
     emoji: rule.emoji,
     gradientClass: rule.gradientClass,

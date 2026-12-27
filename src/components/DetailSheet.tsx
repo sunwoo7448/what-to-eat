@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import type { RestaurantWithDistance } from '../types';
 import { formatDistance } from '../utils/distance';
-import { buildGoogleSearchUrl, buildNaverMapUrl } from '../utils/externalLinks';
+import { buildNaverMapUrl } from '../utils/externalLinks';
 import { AiPhotoBadge, AI_PHOTO_DISCLOSURE, FoodPhoto } from './FoodPhoto';
 
 interface DetailSheetProps {
@@ -36,9 +36,6 @@ export function DetailSheet({ restaurant, isKept, onClose, onToggleKeep }: Detai
     restaurant.menuItems && restaurant.menuItems.length > 0
       ? restaurant.menuItems.join(', ')
       : null;
-
-  const hasMissingDetailInfo =
-    signatureMenu === null || priceDisplay === null || hoursDisplay === null || menuListDisplay === null;
 
   return (
     <div
@@ -140,15 +137,7 @@ export function DetailSheet({ restaurant, isKept, onClose, onToggleKeep }: Detai
             )}
           </div>
 
-          {hasMissingDetailInfo && (
-            <p className="mt-3.5 px-1 text-center text-[11px] leading-relaxed text-ink-muted">
-              {restaurant.kakaoPlaceUrl
-                ? '대표 메뉴·가격은 구글·네이버, 영업시간·전체 메뉴판은 카카오맵에서 확인할 수 있어요.'
-                : '대표 메뉴·가격·영업시간은 네이버 지도·구글에서 확인할 수 있어요.'}
-            </p>
-          )}
-
-          <p className="mt-2.5 px-1 text-center text-[11px] leading-relaxed text-ink-muted">
+          <p className="mt-3.5 px-1 text-center text-[11px] leading-relaxed text-ink-muted">
             {AI_PHOTO_DISCLOSURE}
           </p>
 
@@ -166,42 +155,18 @@ export function DetailSheet({ restaurant, isKept, onClose, onToggleKeep }: Detai
               {isKept ? 'KEEP 보관함에 저장됨 (누르면 해제)' : 'KEEP 보관함에 저장하기'}
             </button>
 
-            <div className="grid grid-cols-2 gap-2">
-              <a
-                href={buildNaverMapUrl(restaurant)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-center gap-1.5 rounded-xl bg-[#03C75A] px-3 py-3 text-xs font-bold text-white transition active:scale-[0.99] hover:brightness-95"
-              >
-                네이버 지도에서 보기
-                <ExternalLink className="h-3.5 w-3.5 shrink-0" />
-              </a>
-              <a
-                href={buildGoogleSearchUrl(restaurant)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-center gap-1.5 rounded-xl border border-line bg-bg px-3 py-3 text-xs font-bold text-ink transition active:scale-[0.99]"
-              >
-                구글에서 검색하기
-                <ExternalLink className="h-3.5 w-3.5 shrink-0" />
-              </a>
-              {restaurant.kakaoPlaceUrl && (
-                <a
-                  href={restaurant.kakaoPlaceUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="col-span-2 flex flex-col items-center justify-center gap-0.5 rounded-xl bg-[#FEE500] px-3 py-2.5 text-xs font-bold text-[#3C1E1E] transition active:scale-[0.99] hover:brightness-95"
-                >
-                  <span className="inline-flex items-center gap-1.5">
-                    카카오맵에서 보기
-                    <ExternalLink className="h-3.5 w-3.5 shrink-0" />
-                  </span>
-                  <span className="text-[10px] font-semibold text-[#3C1E1E]/70">
-                    메뉴·가격·영업시간 확인
-                  </span>
-                </a>
-              )}
-            </div>
+            <a
+              href={buildNaverMapUrl(restaurant)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#03C75A] px-4 py-3.5 text-sm font-bold text-white shadow-sm transition active:scale-[0.99] hover:brightness-95"
+            >
+              네이버 지도에서 보기
+              <ExternalLink className="h-4 w-4 shrink-0" />
+            </a>
+            <p className="-mt-0.5 break-keep px-0.5 text-center text-[11px] leading-snug text-ink-muted">
+              메뉴·가격 · 영업시간/브레이크타임 · 영수증 리뷰 · 실제 사진 · 길찾기 확인 가능
+            </p>
           </div>
         </div>
       </div>

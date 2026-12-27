@@ -120,10 +120,6 @@ export function SplashScreen({ ready, onFinished }: SplashScreenProps) {
         </div>
       </div>
 
-      {/* 하단 은은한 브랜드 표기 */}
-      <div className="absolute inset-x-0 bottom-10 text-center text-[11px] font-medium tracking-[0.12em] text-ink-muted">
-        선우피클
-      </div>
     </div>
   );
 }
