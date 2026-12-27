@@ -1,4 +1,5 @@
 import type { Restaurant } from '../types';
+import { isValidCoordinates } from './location';
 
 /** 행정구역 토큰으로 인정할 접미사 (예: 서울특별시, 해운대구, 의정부시, 상계동, 은현면) */
 const REGION_TOKEN_RE = /^[가-힣]{1,}(?:시|군|구|읍|면|동)$/;
@@ -41,11 +42,30 @@ export function extractRegionFromAddress(address?: string): string {
   return regionTokens.slice(-MAX_REGION_TOKENS).join(' ');
 }
 
-export function buildNaverMapUrl(restaurant: Pick<Restaurant, 'name' | 'address'>): string {
+/**
+ * 네이버 지도 링크를 만듭니다.
+ * - 검색어에는 주소(지역명)를 붙이지 않고 가게 이름만 넣습니다. ('본점' 등 이름은 그대로 유지)
+ * - 유효한 좌표가 있으면 검색 결과와 함께 지도 중심도 가게 위치로 맞춥니다.
+ *   · 이름+좌표: /p/search/<이름>?c=<lng>,<lat>,15,0,0,0,dh
+ *   · 이름만: /p/search/<이름>
+ *   · 좌표만: /p/?c=<lng>,<lat>,17,0,0,0,dh
+ */
+export function buildNaverMapUrl(
+  restaurant: Pick<Restaurant, 'name' | 'address' | 'lat' | 'lng'>,
+): string {
   const name = (restaurant.name ?? '').trim();
-  const region = extractRegionFromAddress(restaurant.address);
-  const query = (region ? `${name} ${region}` : name).trim();
-  return `https://map.naver.com/p/search/${encodeURIComponent(query)}`;
+  const hasCoords = isValidCoordinates(restaurant.lat, restaurant.lng);
+
+  if (name) {
+    const searchUrl = `https://map.naver.com/p/search/${encodeURIComponent(name)}`;
+    return hasCoords
+      ? `${searchUrl}?c=${restaurant.lng},${restaurant.lat},15,0,0,0,dh`
+      : searchUrl;
+  }
+  if (hasCoords) {
+    return `https://map.naver.com/p/?c=${restaurant.lng},${restaurant.lat},17,0,0,0,dh`;
+  }
+  return 'https://map.naver.com/p/';
 }
 
 export function buildGoogleSearchUrl(restaurant: Pick<Restaurant, 'name' | 'address'>): string {
